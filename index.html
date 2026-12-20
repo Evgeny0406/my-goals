@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Мои цели на год</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f2f2f7; color: #1c1c1e; min-height: 100vh; padding: 20px 16px 40px; }
+    .container { max-width: 480px; margin: 0 auto; }
+    h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; text-align: center; }
+    .subtitle { text-align: center; color: #8e8e93; font-size: 15px; margin-bottom: 24px; }
+
+    .sync-status { position: sticky; top: 0; z-index: 50; background: #f2f2f7; padding: 6px 0; margin: -6px 0 10px; text-align: center; font-size: 12px; font-weight: 600; }
+    .sync-status.ok { color: #34c759; }
+    .sync-status.saving { color: #ff9500; }
+    .sync-status.error { color: #ff3b30; }
+    .sync-status.idle { color: #8e8e93; }
+
+    .add-form { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 10px; }
+    .add-form input { padding: 12px 14px; border: 1px solid #e5e5ea; border-radius: 10px; font-size: 16px; outline: none; background: #f9f9fb; -webkit-appearance: none; appearance: none; }
+    .add-form input:focus { border-color: #007aff; background: #fff; }
+    .add-row { display: flex; gap: 10px; }
+    .add-row input { flex: 1; }
+    .add-row button { padding: 12px 18px; border: none; border-radius: 10px; background: #007aff; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,122,255,0.3); transition: transform 0.1s; }
+    .add-row button:active { transform: scale(0.97); }
+
+    .goals-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .goal-item { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); cursor: pointer; transition: transform 0.1s; }
+    .goal-item:active { transform: scale(0.99); }
+    .goal-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .goal-text { font-size: 16px; font-weight: 600; line-height: 1.3; word-break: break-word; }
+    .goal-count { font-size: 14px; color: #8e8e93; font-weight: 500; white-space: nowrap; }
+    .goal-year { font-size: 12px; color: #8e8e93; margin-top: 2px; }
+    .goal-progress-bar { height: 8px; background: #e5e5ea; border-radius: 8px; overflow: hidden; }
+    .goal-progress-fill { height: 100%; border-radius: 8px; transition: width 0.3s ease; background: #8e8e93; }
+    .empty-state { text-align: center; color: #8e8e93; font-size: 15px; padding: 40px 0; }
+
+    .travel-card { background: #fff; border-radius: 16px; padding: 14px; margin-top: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 10px; }
+    .travel-header { display: flex; justify-content: space-between; align-items: center; }
+    .travel-title { font-size: 14px; font-weight: 600; }
+    .travel-count { font-size: 12px; color: #8e8e93; }
+    .travel-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .travel-item { background: #f9f9fb; border-radius: 12px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; }
+    .travel-content { flex: 1; min-width: 0; }
+    .travel-date { font-size: 12px; color: #8e8e93; font-weight: 600; }
+    .travel-name { font-size: 15px; font-weight: 600; margin-top: 2px; }
+    .travel-note { font-size: 14px; color: #3a3a3c; margin-top: 2px; }
+    .travel-delete { background: none; border: none; color: #ff3b30; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+    .month-stats-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .month-stats-table th, .month-stats-table td { padding: 8px 6px; border-bottom: 1px solid #e5e5ea; text-align: left; }
+    .month-stats-table th { color: #8e8e93; font-weight: 600; font-size: 12px; }
+    .month-stats-table th:last-child, .month-stats-table td:last-child { text-align: right; }
+    .month-stats-table tr.best td { background: #e8f9ee; font-weight: 600; }
+    .month-stats-table tr.clickable { cursor: pointer; }
+    .month-stats-table tr.clickable:hover td { background: #f2f2f7; }
+    .month-stats-table tr.clickable:active td { background: #e5f1ff; }
+    .month-stats-table tr.best.clickable:hover td { background: #dff4e7; }
+
+    .backup-card { background: #fff; border-radius: 16px; padding: 14px; margin-top: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 10px; }
+    .backup-title { font-size: 14px; font-weight: 600; text-align: center; color: #1c1c1e; }
+    .backup-hint { font-size: 12px; color: #8e8e93; text-align: center; line-height: 1.4; }
+    .backup-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+    .backup-btn { flex: 1; min-width: 120px; padding: 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .backup-btn.export { background: #007aff; color: #fff; box-shadow: 0 2px 8px rgba(0,122,255,0.3); }
+    .backup-btn.import { background: #f2f2f7; color: #007aff; }
+    .backup-btn:active { transform: scale(0.97); }
+    .last-backup { font-size: 12px; color: #8e8e93; text-align: center; }
+
+    .back-btn { background: none; border: none; color: #007aff; font-size: 17px; padding: 8px 0; cursor: pointer; margin-bottom: 8px; display: flex; align-items: center; gap: 4px; }
+    .back-btn:active { opacity: 0.6; }
+
+    .progress-card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .progress-header { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+    .progress-bar { height: 10px; background: #e5e5ea; border-radius: 10px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 10px; transition: width 0.3s ease; width: 0%; background: #8e8e93; }
+
+    .activity-card { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .activity-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .activity-title { font-size: 14px; font-weight: 600; color: #1c1c1e; }
+    .activity-toggle { display: flex; background: #f2f2f7; border-radius: 8px; padding: 2px; }
+    .activity-toggle button { border: none; background: transparent; padding: 5px 10px; font-size: 13px; font-weight: 600; color: #8e8e93; border-radius: 6px; cursor: pointer; }
+    .activity-toggle button.active { background: #fff; color: #007aff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .chart { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-bottom: 6px; }
+    .chart-bar { flex: 1; background: #e5e5ea; border-radius: 3px 3px 0 0; min-height: 3px; transition: height 0.25s ease, background 0.2s; }
+    .chart-bar.has { background: #34c759; }
+    .chart-bar.today { box-shadow: 0 0 0 1.5px #007aff inset; }
+    .chart-labels { display: flex; gap: 2px; font-size: 10px; color: #8e8e93; }
+    .chart-labels span { flex: 1; text-align: center; }
+    .activity-summary { font-size: 13px; color: #8e8e93; text-align: center; margin-top: 6px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat-card { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .stat-label { font-size: 12px; color: #8e8e93; margin-bottom: 4px; }
+    .stat-value { font-size: 18px; font-weight: 700; }
+
+    .entry-form { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 10px; }
+    .entry-form input[type="text"], .entry-form input[type="date"], .entry-form input[type="number"] { padding: 12px 14px; border: 1px solid #e5e5ea; border-radius: 10px; font-size: 16px; outline: none; background: #f9f9fb; -webkit-appearance: none; appearance: none; width: 100%; }
+    .entry-form input:focus { border-color: #007aff; background: #fff; }
+    .entry-form button { padding: 14px; border: none; border-radius: 10px; background: #34c759; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.1s; box-shadow: 0 2px 8px rgba(52,199,89,0.3); }
+    .entry-form button:active { transform: scale(0.98); }
+
+    .file-row { display: flex; align-items: center; gap: 10px; }
+    .file-btn { flex-shrink: 0; padding: 10px 12px; border: 1px solid #e5e5ea; border-radius: 10px; background: #f9f9fb; font-size: 14px; font-weight: 600; color: #007aff; cursor: pointer; }
+    .file-btn:active { background: #e5f1ff; }
+    .file-name { font-size: 13px; color: #8e8e93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .file-input-hidden { display: none; }
+
+    .entries-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .entry-item { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: flex-start; gap: 12px; }
+    .entry-content { flex: 1; min-width: 0; }
+    .entry-date { font-size: 13px; color: #8e8e93; font-weight: 600; margin-bottom: 2px; }
+    .entry-note { font-size: 15px; color: #1c1c1e; line-height: 1.4; word-break: break-word; }
+    .entry-thumb { margin-top: 6px; max-width: 110px; max-height: 110px; border-radius: 8px; cursor: pointer; display: block; border: 1px solid #e5e5ea; object-fit: cover; }
+    .entry-delete { background: none; border: none; color: #ff3b30; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
+    .entry-delete:active { background: #ffe5e3; }
+
+    .action-btn { width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 12px; background: #fff; color: #007aff; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .action-btn:active { background: #e5f1ff; }
+    .delete-goal { color: #ff3b30; margin-top: 10px; }
+    .delete-goal:active { background: #ffe5e3; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
+    .modal h2 { font-size: 18px; text-align: center; margin-bottom: 4px; }
+    .modal input { padding: 12px 14px; border: 1px solid #e5e5ea; border-radius: 10px; font-size: 16px; outline: none; background: #f9f9fb; }
+    .modal input:focus { border-color: #007aff; background: #fff; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-actions button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
+    .modal-cancel { background: #e5e5ea; color: #1c1c1e; }
+    .modal-save { background: #007aff; color: #fff; }
+
+    .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; cursor: zoom-out; }
+    .lightbox.show { display: flex; }
+    .lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+
+    .measure-form { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 10px; }
+    .measure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .measure-grid input { padding: 12px 12px; border: 1px solid #e5e5ea; border-radius: 10px; font-size: 15px; outline: none; background: #f9f9fb; -webkit-appearance: none; appearance: none; width: 100%; }
+    .measure-grid input:focus { border-color: #007aff; background: #fff; }
+    .measure-form button { padding: 14px; border: none; border-radius: 10px; background: #007aff; color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,122,255,0.3); }
+    .measure-form button:active { transform: scale(0.98); }
+
+    .measure-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .measure-item { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: flex-start; gap: 10px; }
+    .measure-content { flex: 1; min-width: 0; }
+    .measure-date { font-size: 13px; color: #8e8e93; font-weight: 600; margin-bottom: 4px; }
+    .measure-values { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
+    .measure-values span b { font-weight: 700; }
+    .measure-delta { font-size: 12px; font-weight: 600; margin-left: 4px; }
+    .delta-up { color: #ff3b30; }
+    .delta-down { color: #34c759; }
+    .delta-same { color: #8e8e93; }
+
+    .footer-note { margin-top: 30px; text-align: center; font-size: 12px; color: #c7c7cc; }
+  </style>
+</head>
+<body>
+  <div class="sync-status idle" id="syncStatus">Готово</div>
+
+  <div class="container" id="mainView">
+    <h1>🎯 Мои цели</h1>
+    <p class="subtitle">Отслеживай прогресс в этом году</p>
+
+    <form class="add-form" id="addForm">
+      <input type="text" id="goalInput" placeholder="Название цели (например: 156 тренировок)" maxlength="120" required>
+      <div class="add-row">
+        <input type="number" id="targetInput" min="1" max="100000" placeholder="Сколько раз" inputmode="numeric" required>
+        <input type="number" id="yearInput" min="2020" max="2100" placeholder="Год" inputmode="numeric" required>
+      </div>
+      <div class="add-row">
+        <button type="submit" style="width:100%;">Добавить цель</button>
+      </div>
+    </form>
+
+    <ul class="goals-list" id="goalsList"></ul>
+
+    <div class="travel-card">
+      <div class="travel-header">
+        <span class="travel-title">✈️ Путешествия и поездки</span>
+        <span class="travel-count" id="travelCount">0</span>
+      </div>
+      <div class="backup-buttons">
+        <button class="backup-btn export" id="addTravelBtn" type="button">＋ Добавить поездку</button>
+        <button class="backup-btn import" id="travelStatsBtn" type="button">📊 Статистика</button>
+      </div>
+      <ul class="travel-list" id="travelList"></ul>
+    </div>
+
+    <div class="backup-card">
+      <div class="backup-title">☁️ Яндекс Диск</div>
+      <div class="backup-hint">Автосохранение включено. При открытии данные подтягиваются с Диска и объединяются с локальными.</div>
+      <div class="backup-buttons">
+        <button class="backup-btn export" id="cloudSaveBtn">☁️ Сохранить</button>
+        <button class="backup-btn import" id="cloudLoadBtn">⬇️ Загрузить</button>
+      </div>
+      <div class="backup-buttons">
+        <button class="backup-btn export" id="localExportBtn" style="background:#34c759;">💾 Файл</button>
+        <button class="backup-btn import" id="localImportBtn">📂 Файл</button>
+      </div>
+      <input type="file" id="localImportFile" accept="application/json,.json" style="display:none">
+      <div class="last-backup" id="lastBackup">Последняя синхронизация: —</div>
+    </div>
+  </div>
+
+  <div class="container" id="detailView" style="display:none;">
+    <button class="back-btn" id="backBtn">‹ Все цели</button>
+    <h1 id="detailTitle"></h1>
+    <p class="subtitle" id="detailSubtitle"></p>
+
+    <div class="progress-card">
+      <div class="progress-header">
+        <span id="detailCount">0 из 0</span>
+        <span id="detailPercent">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="detailFill"></div>
+      </div>
+    </div>
+
+    <div class="activity-card">
+      <div class="activity-header">
+        <span class="activity-title">Активность</span>
+        <div class="activity-toggle">
+          <button type="button" id="tabMonth" class="active">Месяц</button>
+          <button type="button" id="tabWeek">Неделя</button>
+        </div>
+      </div>
+      <div class="chart" id="chart"></div>
+      <div class="chart-labels" id="chartLabels"></div>
+      <div class="activity-summary" id="activitySummary"></div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <form class="entry-form" id="entryForm">
+      <input type="date" id="entryDate" required>
+      <input type="text" id="entryNote" placeholder="Что делал? (необязательно)" maxlength="200" autocomplete="off">
+      <div class="file-row">
+        <label class="file-btn" for="entryPhoto">📷 Фото</label>
+        <input type="file" id="entryPhoto" accept="image/*" class="file-input-hidden">
+        <span class="file-name" id="entryPhotoName">не выбрано</span>
+      </div>
+      <button type="submit">✓ Отметить</button>
+    </form>
+
+    <ul class="entries-list" id="entriesList"></ul>
+
+    <button class="action-btn" id="openMeasuresBtn">📏 Замеры тела</button>
+    <button class="action-btn" id="editGoalBtn">Редактировать цель</button>
+    <button class="action-btn delete-goal" id="deleteGoalBtn">Удалить цель</button>
+  </div>
+
+  <div class="container" id="measuresView" style="display:none;">
+    <button class="back-btn" id="measuresBackBtn">‹ Назад к цели</button>
+    <h1>📏 Замеры тела</h1>
+    <p class="subtitle" id="measuresSubtitle"></p>
+
+    <form class="measure-form" id="measureForm">
+      <input type="date" id="measureDate" required>
+      <div class="measure-grid">
+        <input type="number" id="measureWeight" step="0.1" min="0" placeholder="Вес, кг" inputmode="decimal">
+        <input type="number" id="measureChest" step="0.1" min="0" placeholder="Грудь, см" inputmode="decimal">
+        <input type="number" id="measureWaist" step="0.1" min="0" placeholder="Талия, см" inputmode="decimal">
+        <input type="number" id="measureLegs" step="0.1" min="0" placeholder="Ноги, см" inputmode="decimal">
+      </div>
+      <button type="submit">Сохранить замер</button>
+    </form>
+
+    <ul class="measure-list" id="measuresList"></ul>
+  </div>
+
+  <div class="container" id="travelStatsView" style="display:none;">
+    <button class="back-btn" id="travelStatsBack">‹ Назад</button>
+    <h1>📊 Статистика поездок</h1>
+    <p class="subtitle" id="travelStatsSubtitle"></p>
+    <div class="backup-card" style="margin-top:0;">
+      <table class="month-stats-table" id="monthStatsTable"></table>
+    </div>
+  </div>
+
+  <div class="container" id="travelMonthView" style="display:none;">
+    <button class="back-btn" id="travelMonthBack">‹ Назад к статистике</button>
+    <h1 id="travelMonthTitle"></h1>
+    <p class="subtitle" id="travelMonthSubtitle"></p>
+    <ul class="travel-list" id="travelMonthList"></ul>
+  </div>
+
+  <div class="modal-overlay" id="editModal">
+    <div class="modal">
+      <h2>Редактировать цель</h2>
+      <input type="text" id="editTitle" maxlength="120" placeholder="Название">
+      <input type="number" id="editTarget" min="1" max="100000" inputmode="numeric" placeholder="Сколько раз">
+      <input type="number" id="editYear" min="2020" max="2100" inputmode="numeric" placeholder="Год">
+      <div class="modal-actions">
+        <button class="modal-cancel" id="editCancel">Отмена</button>
+        <button class="modal-save" id="editSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="travelModal">
+    <div class="modal">
+      <h2>Добавить поездку</h2>
+      <input type="date" id="travelStart">
+      <input type="date" id="travelEnd">
+      <input type="text" id="travelName" maxlength="120" placeholder="Куда / чем занимался">
+      <input type="text" id="travelNote" maxlength="300" placeholder="Заметка (необязательно)">
+      <div class="modal-actions">
+        <button class="modal-cancel" id="travelCancel">Отмена</button>
+        <button class="modal-save" id="travelSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="">
+  </div>
+
+  <p class="footer-note">Данные хранятся локально и синхронизируются с Яндекс Диском</p>
+
+  <script>
+    /* ============================================================
+       ТОКЕН ЯНДЕКС ДИСКА
+       ============================================================ */
+    const YANDEX_TOKEN = 'y0__wgBEP3GxeEDGNuWAyD6g-6vGjD8uKjZBzhIIVA92IabSX7QhUaTj4lV9Jju';
+    const YANDEX_FILE = '/goals-backup.json';
+    /* ============================================================ */
+
+    const STORAGE_KEY = 'year_goals_v4';
+    const TRAVELS_KEY = 'year_travels_v1';
+    const LAST_SYNC_KEY = 'year_goals_last_sync';
+    const MONTHS_NOM = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+    const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    const MONTHS_PREP = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+    const WEEKDAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function formatDate(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+      const [y, m, d] = iso.split('-').map(Number);
+      return `${d} ${MONTHS_GEN[m - 1]} ${y}`;
+    }
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s;
+      return div.innerHTML;
+    }
+
+    function normalizeGoal(g) {
+      return {
+        id: g.id || uid(),
+        title: g.title || 'Без названия',
+        target: g.target || 1,
+        year: g.year || new Date().getFullYear(),
+        updatedAt: g.updatedAt || Date.now(),
+        entries: (g.entries || []).map(e => ({
+          id: e.id || uid(),
+          date: e.date || todayISO(),
+          note: e.note || '',
+          photo: e.photo || null,
+          updatedAt: e.updatedAt || Date.now()
+        })),
+        measures: (g.measures || []).map(m => ({
+          id: m.id || uid(),
+          date: m.date || todayISO(),
+          weight: m.weight ?? null,
+          chest: m.chest ?? null,
+          waist: m.waist ?? null,
+          legs: m.legs ?? null,
+          updatedAt: m.updatedAt || Date.now()
+        }))
+      };
+    }
+
+    function normalizeTravel(t) {
+      return {
+        id: t.id || uid(),
+        start: t.start || todayISO(),
+        end: t.end || null,
+        name: t.name || '',
+        note: t.note || '',
+        updatedAt: t.updatedAt || Date.now()
+      };
+    }
+
+    function loadGoals() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw).map(normalizeGoal);
+        const v3 = localStorage.getItem('year_goals_v3');
+        if (v3) return JSON.parse(v3).map(normalizeGoal);
+        const v2 = localStorage.getItem('year_goals_v2');
+        if (v2) return JSON.parse(v2).map(normalizeGoal);
+        const v1 = localStorage.getItem('year_goals_v1');
+        if (v1) return JSON.parse(v1).map(g => normalizeGoal({
+          id: uid(), title: g.text, target: 1, year: new Date().getFullYear(),
+          entries: g.done ? [{ id: uid(), date: todayISO(), note: '', photo: null }] : []
+        }));
+        return [];
+      } catch (e) { return []; }
+    }
+
+    function saveGoals() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+        return true;
+      } catch (e) {
+        alert('Не удалось сохранить: память браузера переполнена. Попробуй удалить несколько фото.');
+        return false;
+      }
+    }
+
+    function loadTravels() {
+      try {
+        return JSON.parse(localStorage.getItem(TRAVELS_KEY) || '[]').map(normalizeTravel);
+      } catch (e) { return []; }
+    }
+
+    function saveTravels() {
+      localStorage.setItem(TRAVELS_KEY, JSON.stringify(travels));
+    }
+
+    function mergeById(a, b) {
+      const map = new Map();
+      (a || []).forEach(item => { if (item && item.id) map.set(item.id, item); });
+      (b || []).forEach(item => {
+        if (!item || !item.id) return;
+        const existing = map.get(item.id);
+        if (!existing) { map.set(item.id, item); return; }
+        const at = existing.updatedAt || 0;
+        const bt = item.updatedAt || 0;
+        if (bt > at) map.set(item.id, item);
+      });
+      return Array.from(map.values());
+    }
+
+    function mergeGoal(local, remote) {
+      const entries = mergeById(local.entries, remote.entries);
+      const measures = mergeById(local.measures, remote.measures);
+      const useRemote = (remote.updatedAt || 0) > (local.updatedAt || 0);
+      return {
+        id: local.id,
+        title: useRemote ? remote.title : local.title,
+        target: useRemote ? remote.target : local.target,
+        year: useRemote ? remote.year : local.year,
+        updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0),
+        entries,
+        measures
+      };
+    }
+
+    function mergeGoals(localList, remoteList) {
+      const localMap = new Map();
+      (localList || []).forEach(g => localMap.set(g.id, g));
+      const remoteMap = new Map();
+      (remoteList || []).forEach(g => remoteMap.set(g.id, g));
+      const allIds = new Set([...localMap.keys(), ...remoteMap.keys()]);
+      const merged = [];
+      let addedGoals = 0, addedEntries = 0, addedMeasures = 0;
+      allIds.forEach(id => {
+        const l = localMap.get(id);
+        const r = remoteMap.get(id);
+        if (l && r) {
+          const beforeEntries = (l.entries || []).length;
+          const beforeMeasures = (l.measures || []).length;
+          const m = mergeGoal(l, r);
+          addedEntries += Math.max(0, m.entries.length - beforeEntries);
+          addedMeasures += Math.max(0, m.measures.length - beforeMeasures);
+          merged.push(m);
+        } else if (l) {
+          merged.push(l);
+        } else if (r) {
+          merged.push(r);
+          addedGoals++;
+          addedEntries += (r.entries || []).length;
+          addedMeasures += (r.measures || []).length;
+        }
+      });
+      return { merged, stats: { addedGoals, addedEntries, addedMeasures } };
+    }
+
+    function mergeTravels(localList, remoteList) {
+      const localMap = new Map();
+      (localList || []).forEach(t => localMap.set(t.id, t));
+      const remoteMap = new Map();
+      (remoteList || []).forEach(t => remoteMap.set(t.id, t));
+      const allIds = new Set([...localMap.keys(), ...remoteMap.keys()]);
+      const merged = [];
+      let addedTravels = 0;
+      allIds.forEach(id => {
+        const l = localMap.get(id);
+        const r = remoteMap.get(id);
+        if (l && r) {
+          const useRemote = (r.updatedAt || 0) > (l.updatedAt || 0);
+          merged.push(useRemote ? r : l);
+        } else if (l) {
+          merged.push(l);
+        } else if (r) {
+          merged.push(r);
+          addedTravels++;
+        }
+      });
+      return { merged, addedTravels };
+    }
+
+    function tokenOk() {
+      return YANDEX_TOKEN && YANDEX_TOKEN !== 'ВСТАВЬ_ТОКЕН_СЮДА';
+    }
+
+    async function uploadToYandexDisk() {
+      if (!tokenOk()) { setSyncStatus('error', 'Нет токена Яндекс Диска'); return false; }
+      setSyncStatus('saving', 'Сохраняю…');
+      try {
+        const urlRes = await fetch(
+          `https://cloud-api.yandex.net/v1/disk/resources/upload?path=${encodeURIComponent(YANDEX_FILE)}&overwrite=true`,
+          { headers: { Authorization: `OAuth ${YANDEX_TOKEN}` } }
+        );
+        if (!urlRes.ok) throw new Error('upload-url ' + urlRes.status);
+        const urlJson = await urlRes.json();
+        const payload = { goals, travels };
+        const putRes = await fetch(urlJson.href, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!putRes.ok) throw new Error('put ' + putRes.status);
+        const ts = Date.now();
+        localStorage.setItem(LAST_SYNC_KEY, String(ts));
+        updateLastSyncLabel(ts);
+        setSyncStatus('ok', '✓ Синхронизировано');
+        return true;
+      } catch (e) {
+        console.error('Yandex upload error', e);
+        setSyncStatus('error', 'Ошибка сохранения — повторим');
+        return false;
+      }
+    }
+
+    async function fetchRemoteData() {
+      const res = await fetch(
+        `https://cloud-api.yandex.net/v1/disk/resources/download?path=${encodeURIComponent(YANDEX_FILE)}`,
+        { headers: { Authorization: `OAuth ${YANDEX_TOKEN}` } }
+      );
+      if (!res.ok) throw new Error('download-url ' + res.status);
+      const json = await res.json();
+      const fileRes = await fetch(json.href);
+      if (!fileRes.ok) throw new Error('get ' + fileRes.status);
+      const text = await fileRes.text();
+      const data = JSON.parse(text);
+
+      let remoteGoals = [];
+      let remoteTravels = [];
+      if (Array.isArray(data)) {
+        remoteGoals = data.map(normalizeGoal);
+      } else if (data && typeof data === 'object') {
+        remoteGoals = (data.goals || []).map(normalizeGoal);
+        remoteTravels = (data.travels || []).map(normalizeTravel);
+      }
+      return { remoteGoals, remoteTravels };
+    }
+
+    async function smartSyncFromCloud() {
+      if (!tokenOk()) { setSyncStatus('error', 'Нет токена Яндекс Диска'); return; }
+      setSyncStatus('saving', 'Сверяю с Диском…');
+      try {
+        const { remoteGoals, remoteTravels } = await fetchRemoteData();
+        const gRes = mergeGoals(goals, remoteGoals);
+        const tRes = mergeTravels(travels, remoteTravels);
+        goals = gRes.merged;
+        travels = tRes.merged;
+        saveGoals();
+        saveTravels();
+        renderMain();
+        renderTravels();
+        const ts = Date.now();
+        localStorage.setItem(LAST_SYNC_KEY, String(ts));
+        updateLastSyncLabel(ts);
+        if (gRes.stats.addedGoals || gRes.stats.addedEntries || gRes.stats.addedMeasures || tRes.addedTravels) {
+          setSyncStatus('ok', `✓ Слияние: +${gRes.stats.addedGoals} целей, +${gRes.stats.addedEntries} отметок, +${gRes.stats.addedMeasures} замеров, +${tRes.addedTravels} поездок`);
+          await uploadToYandexDisk();
+        } else {
+          setSyncStatus('ok', '✓ Всё актуально');
+        }
+      } catch (e) {
+        console.error('Yandex sync error', e);
+        if (String(e.message).includes('404')) {
+          await uploadToYandexDisk();
+        } else {
+          setSyncStatus('error', 'Ошибка синхронизации');
+        }
+      }
+    }
+
+    const syncStatus = document.getElementById('syncStatus');
+    function setSyncStatus(kind, text) {
+      syncStatus.className = 'sync-status ' + kind;
+      syncStatus.textContent = text;
+    }
+    function updateLastSyncLabel(ts) {
+      const el = document.getElementById('lastBackup');
+      if (!ts) { el.textContent = 'Последняя синхронизация: —'; return; }
+      el.textContent = 'Последняя синхронизация: ' + formatDateTime(ts);
+    }
+
+    let syncTimer = null;
+    let retryCount = 0;
+    function scheduleAutoSync() {
+      if (!tokenOk()) return;
+      if (syncTimer) clearTimeout(syncTimer);
+      setSyncStatus('saving', 'Изменения…');
+      syncTimer = setTimeout(async () => {
+        const ok = await uploadToYandexDisk();
+        if (!ok) {
+          if (retryCount < 3) {
+            retryCount++;
+            setTimeout(() => scheduleAutoSync(), 5000);
+          } else retryCount = 0;
+        } else retryCount = 0;
+      }, 1500);
+    }
+
+    let goals = loadGoals();
+    let travels = loadTravels();
+    let currentGoalId = null;
+    let chartMode = 'month';
+    let pendingPhoto = null;
+
+    const mainView = document.getElementById('mainView');
+    const detailView = document.getElementById('detailView');
+    const measuresView = document.getElementById('measuresView');
+    const travelStatsView = document.getElementById('travelStatsView');
+    const travelMonthView = document.getElementById('travelMonthView');
+    const addForm = document.getElementById('addForm');
+    const goalInput = document.getElementById('goalInput');
+    const targetInput = document.getElementById('targetInput');
+    const yearInput = document.getElementById('yearInput');
+    const goalsList = document.getElementById('goalsList');
+    const cloudSaveBtn = document.getElementById('cloudSaveBtn');
+    const cloudLoadBtn = document.getElementById('cloudLoadBtn');
+    const localExportBtn = document.getElementById('localExportBtn');
+    const localImportBtn = document.getElementById('localImportBtn');
+    const localImportFile = document.getElementById('localImportFile');
+    const backBtn = document.getElementById('backBtn');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailSubtitle = document.getElementById('detailSubtitle');
+    const detailCount = document.getElementById('detailCount');
+    const detailPercent = document.getElementById('detailPercent');
+    const detailFill = document.getElementById('detailFill');
+    const statsGrid = document.getElementById('statsGrid');
+    const entryForm = document.getElementById('entryForm');
+    const entryDate = document.getElementById('entryDate');
+    const entryNote = document.getElementById('entryNote');
+    const entryPhoto = document.getElementById('entryPhoto');
+    const entryPhotoName = document.getElementById('entryPhotoName');
+    const entriesList = document.getElementById('entriesList');
+    const openMeasuresBtn = document.getElementById('openMeasuresBtn');
+    const editGoalBtn = document.getElementById('editGoalBtn');
+    const deleteGoalBtn = document.getElementById('deleteGoalBtn');
+    const chartEl = document.getElementById('chart');
+    const chartLabels = document.getElementById('chartLabels');
+    const activitySummary = document.getElementById('activitySummary');
+    const tabMonth = document.getElementById('tabMonth');
+    const tabWeek = document.getElementById('tabWeek');
+    const measuresBackBtn = document.getElementById('measuresBackBtn');
+    const measuresSubtitle = document.getElementById('measuresSubtitle');
+    const measureForm = document.getElementById('measureForm');
+    const measureDate = document.getElementById('measureDate');
+    const measureWeight = document.getElementById('measureWeight');
+    const measureChest = document.getElementById('measureChest');
+    const measureWaist = document.getElementById('measureWaist');
+    const measureLegs = document.getElementById('measureLegs');
+    const measuresList = document.getElementById('measuresList');
+    const editModal = document.getElementById('editModal');
+    const editTitle = document.getElementById('editTitle');
+    const editTarget = document.getElementById('editTarget');
+    const editYear = document.getElementById('editYear');
+    const editCancel = document.getElementById('editCancel');
+    const editSave = document.getElementById('editSave');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+
+    const travelList = document.getElementById('travelList');
+    const travelCount = document.getElementById('travelCount');
+    const addTravelBtn = document.getElementById('addTravelBtn');
+    const travelStatsBtn = document.getElementById('travelStatsBtn');
+    const travelStatsBack = document.getElementById('travelStatsBack');
+    const travelStatsSubtitle = document.getElementById('travelStatsSubtitle');
+    const monthStatsTable = document.getElementById('monthStatsTable');
+    const travelModal = document.getElementById('travelModal');
+    const travelStart = document.getElementById('travelStart');
+    const travelEnd = document.getElementById('travelEnd');
+    const travelName = document.getElementById('travelName');
+    const travelNote = document.getElementById('travelNote');
+    const travelCancel = document.getElementById('travelCancel');
+    const travelSave = document.getElementById('travelSave');
+
+    const travelMonthBack = document.getElementById('travelMonthBack');
+    const travelMonthTitle = document.getElementById('travelMonthTitle');
+    const travelMonthSubtitle = document.getElementById('travelMonthSubtitle');
+    const travelMonthList = document.getElementById('travelMonthList');
+
+    function compressImage(file, maxSide = 900, quality = 0.75) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('read error'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('image error'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > height) { if (width > maxSide) { height = Math.round(height * maxSide / width); width = maxSide; } }
+            else { if (height > maxSide) { width = Math.round(width * maxSide / height); height = maxSide; } }
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function entriesForYear(goal) {
+      const y = String(goal.year);
+      return goal.entries.filter(e => e.date && e.date.startsWith(y + '-'));
+    }
+
+    function progressStatus(goal) {
+      const done = entriesForYear(goal).length;
+      const total = goal.target;
+      if (total <= 0) return { color: '#8e8e93', state: 'future' };
+      if (done >= total) return { color: '#34c759', state: 'done' };
+      if (done === 0) return { color: '#8e8e93', state: 'future' };
+      const now = new Date();
+      const year = goal.year;
+      const yearStart = new Date(year, 0, 1, 0, 0, 0);
+      const yearEnd = new Date(year, 11, 31, 23, 59, 59);
+      if (now < yearStart) return { color: '#34c759', state: 'active' };
+      if (now > yearEnd) return { color: done >= total ? '#34c759' : '#ff3b30', state: 'failed' };
+      const expected = (now - yearStart) / (yearEnd - yearStart);
+      const actual = done / total;
+      if (actual >= expected) return { color: '#34c759', state: 'active' };
+      if (actual >= expected * 0.7) return { color: '#ff9500', state: 'active' };
+      return { color: '#ff3b30', state: 'active' };
+    }
+
+    function periodInfo(goal) {
+      const yearEntries = entriesForYear(goal);
+      const now = new Date();
+      const targetYear = goal.year;
+
+      if (chartMode === 'month') {
+        let showYear, showMonth;
+        if (now.getFullYear() === targetYear) { showYear = now.getFullYear(); showMonth = now.getMonth(); }
+        else if (now.getFullYear() < targetYear) { showYear = targetYear; showMonth = 0; }
+        else { showYear = targetYear; showMonth = 11; }
+        const prefix = `${showYear}-${String(showMonth + 1).padStart(2, '0')}-`;
+        const count = yearEntries.filter(e => e.date.startsWith(prefix)).length;
+        const label = `В ${MONTHS_PREP[showMonth]} ${showYear}`;
+        return { label, count };
+      } else {
+        let base;
+        if (now.getFullYear() === targetYear) base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        else if (now.getFullYear() < targetYear) base = new Date(targetYear, 0, 1);
+        else base = new Date(targetYear, 11, 31);
+        const day = base.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const monday = new Date(base);
+        monday.setDate(base.getDate() + diffToMonday);
+        const isos = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday); d.setDate(monday.getDate() + i);
+          isos.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+        }
+        const count = yearEntries.filter(e => isos.includes(e.date)).length;
+        return { label: 'На этой неделе', count };
+      }
+    }
+
+    function computeStats(goal) {
+      const doneEntries = entriesForYear(goal);
+      const done = doneEntries.length;
+      const total = goal.target;
+      const year = goal.year;
+      const now = new Date();
+      const yearStart = new Date(year, 0, 1, 0, 0, 0);
+      const yearEnd = new Date(year, 11, 31, 23, 59, 59);
+      const MS_DAY = 86400000;
+
+      let daysToStart = 0, daysLeft = 0, daysPassed = 0;
+      const daysInYear = Math.round((new Date(year + 1, 0, 1) - yearStart) / MS_DAY);
+
+      if (now < yearStart) {
+        daysToStart = Math.ceil((yearStart - now) / MS_DAY);
+        daysLeft = daysInYear;
+        daysPassed = 0;
+      } else if (now > yearEnd) {
+        daysToStart = 0;
+        daysLeft = 0;
+        daysPassed = daysInYear;
+      } else {
+        daysToStart = 0;
+        daysPassed = Math.floor((now - yearStart) / MS_DAY) + 1;
+        daysLeft = Math.max(0, daysInYear - daysPassed);
+      }
+
+      const remaining = Math.max(0, total - done);
+      const weeksLeft = daysLeft / 7;
+      let needPerWeek = null;
+      if (remaining === 0) needPerWeek = 0;
+      else if (daysLeft > 0) needPerWeek = remaining / weeksLeft;
+
+      let avgPerWeek = null;
+      if (done > 0) {
+        if (now >= yearStart && now <= yearEnd) {
+          const weeksPassed = Math.max(1, daysPassed / 7);
+          avgPerWeek = done / weeksPassed;
+        } else if (now < yearStart) {
+          const dates = doneEntries.map(e => new Date(e.date + 'T00:00:00')).sort((a, b) => a - b);
+          const first = dates[0];
+          const last = dates[dates.length - 1];
+          const spanDays = Math.max(1, Math.round((last - first) / MS_DAY) + 1);
+          const spanWeeks = Math.max(1, spanDays / 7);
+          avgPerWeek = done / spanWeeks;
+        } else {
+          avgPerWeek = done / (daysInYear / 7);
+        }
+      }
+
+      return { done, total, daysToStart, daysLeft, daysPassed, daysInYear, needPerWeek, avgPerWeek };
+    }
+
+    function plural(n, one, few, many) {
+      const mod10 = n % 10, mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return one;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few;
+      return many;
+    }
+
+    function buildChartData(goal) {
+      const yearEntries = entriesForYear(goal);
+      const now = new Date();
+      const targetYear = goal.year;
+      const countByDate = {};
+      yearEntries.forEach(e => { countByDate[e.date] = (countByDate[e.date] || 0) + 1; });
+      if (chartMode === 'month') {
+        let showYear, showMonth;
+        if (now.getFullYear() === targetYear) { showYear = now.getFullYear(); showMonth = now.getMonth(); }
+        else if (now.getFullYear() < targetYear) { showYear = targetYear; showMonth = 0; }
+        else { showYear = targetYear; showMonth = 11; }
+        const daysInMonth = new Date(showYear, showMonth + 1, 0).getDate();
+        const days = [];
+        let total = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${showYear}-${String(showMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const count = countByDate[iso] || 0;
+          total += count;
+          const isToday = (now.getFullYear() === showYear && now.getMonth() === showMonth && now.getDate() === d);
+          days.push({ label: String(d), count, isToday });
+        }
+        return { mode: 'month', days, summary: `${total} ${plural(total, 'отметка', 'отметки', 'отметок')} в ${MONTHS_PREP[showMonth]} ${showYear}` };
+      } else {
+        let base;
+        if (now.getFullYear() === targetYear) base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        else if (now.getFullYear() < targetYear) base = new Date(targetYear, 0, 1);
+        else base = new Date(targetYear, 11, 31);
+        const day = base.getDay();
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const monday = new Date(base);
+        monday.setDate(base.getDate() + diffToMonday);
+        const days = [];
+        let total = 0;
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday); d.setDate(monday.getDate() + i);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const count = countByDate[iso] || 0;
+          total += count;
+          const isToday = (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate());
+          days.push({ label: WEEKDAYS[i], count, isToday });
+        }
+        return { mode: 'week', days, summary: `${total} ${plural(total, 'отметка', 'отметки', 'отметок')} на этой неделе` };
+      }
+    }
+    function renderChart(goal) {
+      const data = buildChartData(goal);
+      chartEl.innerHTML = '';
+      chartLabels.innerHTML = '';
+      const maxCount = Math.max(1, ...data.days.map(d => d.count));
+      data.days.forEach((d) => {
+        const bar = document.createElement('div');
+        bar.className = 'chart-bar' + (d.count > 0 ? ' has' : '') + (d.isToday ? ' today' : '');
+        const heightPct = d.count > 0 ? Math.round((d.count / maxCount) * 100) : 0;
+        bar.style.height = d.count > 0 ? Math.max(10, heightPct) + '%' : '4px';
+        bar.title = `${d.label}: ${d.count}`;
+        chartEl.appendChild(bar);
+      });
+      if (data.mode === 'month') {
+        data.days.forEach((d, i) => {
+          const span = document.createElement('span');
+          const dayNum = i + 1;
+          const daysInMonth = data.days.length;
+          span.textContent = (dayNum === 1 || dayNum === daysInMonth || dayNum % 5 === 0) ? dayNum : '';
+          chartLabels.appendChild(span);
+        });
+      } else {
+        data.days.forEach((d) => {
+          const span = document.createElement('span');
+          span.textContent = d.label;
+          chartLabels.appendChild(span);
+        });
+      }
+      activitySummary.textContent = data.summary;
+    }
+
+    function renderMain() {
+      goalsList.innerHTML = '';
+      if (goals.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'empty-state';
+        empty.textContent = 'Пока нет целей. Добавь первую!';
+        goalsList.appendChild(empty);
+        return;
+      }
+      goals.forEach(goal => {
+        const done = entriesForYear(goal).length;
+        const percent = goal.target > 0 ? Math.min(100, Math.round(done / goal.target * 100)) : 0;
+        const st = progressStatus(goal);
+        const li = document.createElement('li');
+        li.className = 'goal-item';
+        li.innerHTML = `
+          <div class="goal-row">
+            <div>
+              <span class="goal-text">${escapeHtml(goal.title)}</span>
+              <div class="goal-year">${goal.year} год</div>
+            </div>
+            <span class="goal-count">${done} / ${goal.target}</span>
+          </div>
+          <div class="goal-progress-bar">
+            <div class="goal-progress-fill" style="width:${percent}%; background:${st.color};"></div>
+          </div>
+        `;
+        li.addEventListener('click', () => openGoal(goal.id));
+        goalsList.appendChild(li);
+      });
+    }
+
+    function openGoal(id) {
+      currentGoalId = id;
+      const goal = goals.find(g => g.id === id);
+      if (!goal) return;
+      mainView.style.display = 'none';
+      measuresView.style.display = 'none';
+      travelStatsView.style.display = 'none';
+      travelMonthView.style.display = 'none';
+      detailView.style.display = 'block';
+      detailTitle.textContent = goal.title;
+      detailSubtitle.textContent = `${goal.year} год`;
+      const now = new Date();
+      if (now.getFullYear() < goal.year) entryDate.value = `${goal.year}-01-01`;
+      else if (now.getFullYear() > goal.year) entryDate.value = `${goal.year}-12-31`;
+      else entryDate.value = todayISO();
+      entryNote.value = '';
+      pendingPhoto = null;
+      entryPhoto.value = '';
+      entryPhotoName.textContent = 'не выбрано';
+      chartMode = 'month';
+      tabMonth.classList.add('active');
+      tabWeek.classList.remove('active');
+      renderDetail();
+      window.scrollTo(0, 0);
+    }
+    function closeGoal() {
+      currentGoalId = null;
+      detailView.style.display = 'none';
+      measuresView.style.display = 'none';
+      travelStatsView.style.display = 'none';
+      travelMonthView.style.display = 'none';
+      mainView.style.display = 'block';
+      renderMain();
+      renderTravels();
+      window.scrollTo(0, 0);
+    }
+    function renderDetail() {
+      const goal = goals.find(g => g.id === currentGoalId);
+      if (!goal) return;
+      const stats = computeStats(goal);
+      const st = progressStatus(goal);
+      const percent = stats.total > 0 ? Math.min(100, Math.round(stats.done / stats.total * 100)) : 0;
+      detailCount.textContent = `${stats.done} из ${stats.total}`;
+      detailPercent.textContent = percent + '%';
+      detailFill.style.width = percent + '%';
+      detailFill.style.background = st.color;
+      renderChart(goal);
+
+      const pi = periodInfo(goal);
+
+      let daysCard, needCard, avgCard, periodCard;
+      if (stats.daysToStart > 0) daysCard = { label: 'До старта', value: stats.daysToStart + ' дн' };
+      else if (stats.daysLeft > 0) daysCard = { label: 'Дней до конца года', value: stats.daysLeft };
+      else daysCard = { label: 'Дней осталось', value: '0' };
+
+      periodCard = { label: pi.label, value: pi.count };
+
+      if (stats.done >= stats.total) needCard = { label: 'Нужно в неделю', value: 'Цель выполнена' };
+      else if (stats.needPerWeek === null) needCard = { label: 'Нужно в неделю', value: '—' };
+      else needCard = { label: 'Нужно в неделю', value: '~' + stats.needPerWeek.toFixed(1) };
+
+      if (stats.avgPerWeek === null) avgCard = { label: 'Средний темп', value: '—' };
+      else avgCard = { label: 'Средний темп', value: stats.avgPerWeek.toFixed(1) + ' / нед' };
+
+      statsGrid.innerHTML = `
+        <div class="stat-card"><div class="stat-label">${periodCard.label}</div><div class="stat-value">${periodCard.value}</div></div>
+        <div class="stat-card"><div class="stat-label">${daysCard.label}</div><div class="stat-value">${daysCard.value}</div></div>
+        <div class="stat-card"><div class="stat-label">${needCard.label}</div><div class="stat-value" style="font-size:15px;">${needCard.value}</div></div>
+        <div class="stat-card"><div class="stat-label">${avgCard.label}</div><div class="stat-value" style="font-size:15px;">${avgCard.value}</div></div>
+      `;
+
+      const yearEntries = entriesForYear(goal);
+      entriesList.innerHTML = '';
+      if (yearEntries.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'empty-state';
+        empty.textContent = `Пока нет отметок за ${goal.year} год. Добавь первую!`;
+        entriesList.appendChild(empty);
+        return;
+      }
+      const sorted = [...yearEntries].sort((a, b) => b.date.localeCompare(a.date));
+      sorted.forEach(entry => {
+        const li = document.createElement('li');
+        li.className = 'entry-item';
+        li.innerHTML = `
+          <div class="entry-content">
+            <div class="entry-date">${formatDate(entry.date)}</div>
+            ${entry.note ? `<div class="entry-note">${escapeHtml(entry.note)}</div>` : ''}
+            ${entry.photo ? `<img class="entry-thumb" src="${entry.photo}" alt="Фото">` : ''}
+          </div>
+          <button class="entry-delete" aria-label="Удалить отметку">✕</button>
+        `;
+        const thumb = li.querySelector('.entry-thumb');
+        if (thumb) thumb.addEventListener('click', () => openLightbox(entry.photo));
+        li.querySelector('.entry-delete').addEventListener('click', () => {
+          if (confirm('Удалить эту отметку?')) {
+            goal.entries = goal.entries.filter(e => e.id !== entry.id);
+            goal.updatedAt = Date.now();
+            saveGoals();
+            renderDetail();
+            scheduleAutoSync();
+          }
+        });
+        entriesList.appendChild(li);
+      });
+    }
+
+    function renderTravels() {
+      travelCount.textContent = travels.length ? `${travels.length} поездок` : '0';
+      travelList.innerHTML = '';
+      if (!travels.length) {
+        const empty = document.createElement('li');
+        empty.className = 'empty-state';
+        empty.textContent = 'Пока нет поездок. Добавь первую!';
+        travelList.appendChild(empty);
+        return;
+      }
+      [...travels].sort((a, b) => b.start.localeCompare(a.start)).forEach(t => {
+        const li = document.createElement('li');
+        li.className = 'travel-item';
+        const dateStr = t.end && t.end !== t.start
+          ? `${formatDate(t.start)} — ${formatDate(t.end)}`
+          : formatDate(t.start);
+        li.innerHTML = `
+          <div class="travel-content">
+            <div class="travel-date">${dateStr}</div>
+            <div class="travel-name">${escapeHtml(t.name)}</div>
+            ${t.note ? `<div class="travel-note">${escapeHtml(t.note)}</div>` : ''}
+          </div>
+          <button class="travel-delete" aria-label="Удалить поездку">✕</button>
+        `;
+        li.querySelector('.travel-delete').addEventListener('click', () => {
+          if (confirm('Удалить эту поездку?')) {
+            travels = travels.filter(x => x.id !== t.id);
+            saveTravels();
+            renderTravels();
+            scheduleAutoSync();
+          }
+        });
+        travelList.appendChild(li);
+      });
+    }
+
+    function renderTravelStats() {
+      const year = new Date().getFullYear();
+      const counts = Array(12).fill(0);
+      const days = Array(12).fill(0);
+      travels.forEach(t => {
+        if (!t.start) return;
+        const d = new Date(t.start + 'T00:00:00');
+        if (d.getFullYear() !== year) return;
+        counts[d.getMonth()]++;
+        if (t.end) {
+          const e = new Date(t.end + 'T00:00:00');
+          const diff = Math.max(1, Math.round((e - d) / 86400000) + 1);
+          days[d.getMonth()] += diff;
+        } else {
+          days[d.getMonth()]++;
+        }
+      });
+      const max = Math.max(...counts);
+      monthStatsTable.innerHTML =
+        `<tr><th>Месяц</th><th>Поездок</th><th>Дней</th></tr>` +
+        MONTHS_NOM.map((m, i) =>
+          `<tr class="clickable ${counts[i] === max && max > 0 ? 'best' : ''}" data-month="${i}">
+             <td>${m}</td><td>${counts[i]}</td><td>${days[i]}</td>
+           </tr>`
+        ).join('');
+      monthStatsTable.querySelectorAll('tr.clickable').forEach(tr => {
+        tr.addEventListener('click', () => openTravelMonth(+tr.dataset.month));
+      });
+      travelStatsSubtitle.textContent = `За ${year} год`;
+    }
+
+    function openTravelMonth(monthIndex) {
+      const year = new Date().getFullYear();
+      travelStatsView.style.display = 'none';
+      travelMonthView.style.display = 'block';
+      travelMonthTitle.textContent = `${MONTHS_NOM[monthIndex]} ${year}`;
+      travelMonthSubtitle.textContent = 'Поездки за этот месяц';
+      travelMonthList.innerHTML = '';
+
+      const list = travels.filter(t => {
+        if (!t.start) return false;
+        const d = new Date(t.start + 'T00:00:00');
+        return d.getFullYear() === year && d.getMonth() === monthIndex;
+      }).sort((a, b) => b.start.localeCompare(a.start));
+
+      if (!list.length) {
+        const empty = document.createElement('li');
+        empty.className = 'empty-state';
+        empty.textContent = 'В этом месяце поездок нет.';
+        travelMonthList.appendChild(empty);
+      } else {
+        list.forEach(t => {
+          const li = document.createElement('li');
+          li.className = 'travel-item';
+          const dateStr = t.end && t.end !== t.start
+            ? `${formatDate(t.start)} — ${formatDate(t.end)}`
+            : formatDate(t.start);
+          li.innerHTML = `
+            <div class="travel-content">
+              <div class="travel-date">${dateStr}</div>
+              <div class="travel-name">${escapeHtml(t.name)}</div>
+              ${t.note ? `<div class="travel-note">${escapeHtml(t.note)}</div>` : ''}
+            </div>
+          `;
+          travelMonthList.appendChild(li);
+        });
+      }
+      window.scrollTo(0, 0);
+    }
+
+    function openMeasures() {
+      const goal = goals.find(g => g.id === currentGoalId);
+      if (!goal) return;
+      detailView.style.display = 'none';
+      measuresView.style.display = 'block';
+      measuresSubtitle.textContent = `${goal.title} — ${goal.year} год`;
+      measureDate.value = todayISO();
+      measureWeight.value = ''; measureChest.value = ''; measureWaist.value = ''; measureLegs.value = '';
+      renderMeasures();
+      window.scrollTo(0, 0);
+    }
+    function renderMeasures() {
+      const goal = goals.find(g => g.id === currentGoalId);
+      if (!goal) return;
+      const list = (goal.measures || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+      measuresList.innerHTML = '';
+      if (list.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'empty-state';
+        empty.textContent = 'Пока нет замеров. Добавь первый!';
+        measuresList.appendChild(empty);
+        return;
+      }
+      list.forEach((m, i) => {
+        const prev = list[i + 1] || null;
+        const li = document.createElement('li');
+        li.className = 'measure-item';
+        const parts = [];
+        if (m.weight != null) parts.push(`<span>Вес: <b>${m.weight}</b> кг ${deltaHtml(m.weight, prev && prev.weight, 'кг')}</span>`);
+        if (m.chest != null) parts.push(`<span>Грудь: <b>${m.chest}</b> см ${deltaHtml(m.chest, prev && prev.chest, 'см')}</span>`);
+        if (m.waist != null) parts.push(`<span>Талия: <b>${m.waist}</b> см ${deltaHtml(m.waist, prev && prev.waist, 'см')}</span>`);
+        if (m.legs != null) parts.push(`<span>Ноги: <b>${m.legs}</b> см ${deltaHtml(m.legs, prev && prev.legs, 'см')}</span>`);
+        li.innerHTML = `
+          <div class="measure-content">
+            <div class="measure-date">${formatDate(m.date)}</div>
+            <div class="measure-values">${parts.join('')}</div>
+          </div>
+          <button class="entry-delete" aria-label="Удалить замер">✕</button>
+        `;
+        li.querySelector('.entry-delete').addEventListener('click', () => {
+          if (confirm('Удалить этот замер?')) {
+            goal.measures = goal.measures.filter(x => x.id !== m.id);
+            goal.updatedAt = Date.now();
+            saveGoals();
+            renderMeasures();
+            scheduleAutoSync();
+          }
+        });
+        measuresList.appendChild(li);
+      });
+    }
+    function deltaHtml(current, prev, unit) {
+      if (prev == null) return '';
+      const diff = +(current - prev).toFixed(2);
+      if (diff === 0) return `<span class="measure-delta delta-same">0 ${unit}</span>`;
+      const sign = diff > 0 ? '+' : '';
+      const cls = diff > 0 ? 'delta-up' : 'delta-down';
+      return `<span class="measure-delta ${cls}">${sign}${diff} ${unit}</span>`;
+    }
+
+    function openLightbox(src) {
+      lightboxImg.src = src;
+      lightbox.classList.add('show');
+    }
+    lightbox.addEventListener('click', () => {
+      lightbox.classList.remove('show');
+      lightboxImg.src = '';
+    });
+
+    function exportLocal() {
+      const blob = new Blob([JSON.stringify({ goals, travels }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `goals-backup-${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    localImportFile.addEventListener('change', () => {
+      const file = localImportFile.files && localImportFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          let remoteGoals = [];
+          let remoteTravels = [];
+          if (Array.isArray(data)) {
+            remoteGoals = data.map(normalizeGoal);
+          } else if (data && typeof data === 'object') {
+            remoteGoals = (data.goals || []).map(normalizeGoal);
+            remoteTravels = (data.travels || []).map(normalizeTravel);
+          } else throw new Error('bad format');
+
+          const gRes = mergeGoals(goals, remoteGoals);
+          const tRes = mergeTravels(travels, remoteTravels);
+          goals = gRes.merged;
+          travels = tRes.merged;
+          saveGoals();
+          saveTravels();
+          renderMain();
+          renderTravels();
+          updateLastSyncLabel(Date.now());
+          setSyncStatus('ok', `✓ Импорт: +${gRes.stats.addedGoals} целей, +${gRes.stats.addedEntries} отметок, +${gRes.stats.addedMeasures} замеров, +${tRes.addedTravels} поездок`);
+          scheduleAutoSync();
+        } catch (e) {
+          alert('Не удалось прочитать файл. Убедись, что это .json из этого приложения.');
+        } finally {
+          localImportFile.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = goalInput.value.trim();
+      const target = parseInt(targetInput.value, 10);
+      const year = parseInt(yearInput.value, 10);
+      if (!title) { goalInput.focus(); return; }
+      if (!target || target < 1) { targetInput.focus(); return; }
+      if (!year || year < 2020) { yearInput.focus(); return; }
+      goals.push({ id: uid(), title, target, year, updatedAt: Date.now(), entries: [], measures: [] });
+      saveGoals();
+      goalInput.value = ''; targetInput.value = ''; yearInput.value = '';
+      renderMain();
+      goalInput.focus();
+      scheduleAutoSync();
+    });
+
+    backBtn.addEventListener('click', closeGoal);
+
+    entryPhoto.addEventListener('change', async () => {
+      const file = entryPhoto.files && entryPhoto.files[0];
+      if (!file) { pendingPhoto = null; entryPhotoName.textContent = 'не выбрано'; return; }
+      entryPhotoName.textContent = 'сжимаю…';
+      try {
+        const dataUrl = await compressImage(file);
+        pendingPhoto = dataUrl;
+        entryPhotoName.textContent = file.name + ' (готово)';
+      } catch (err) {
+        pendingPhoto = null;
+        entryPhotoName.textContent = 'не удалось обработать';
+        alert('Не удалось обработать фото. Попробуй другое.');
+      }
+    });
+
+    entryForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const goal = goals.find(g => g.id === currentGoalId);
+      if (!goal) return;
+      const date = entryDate.value;
+      if (!date) { entryDate.focus(); return; }
+      if (!date.startsWith(String(goal.year) + '-')) {
+        if (!confirm(`Дата не в ${goal.year} году. Всё равно добавить? Отметка не войдёт в прогресс этой цели.`)) return;
+      }
+      goal.entries.push({ id: uid(), date, note: entryNote.value.trim(), photo: pendingPhoto, updatedAt: Date.now() });
+      goal.updatedAt = Date.now();
+      if (!saveGoals()) { goal.entries.pop(); return; }
+      entryNote.value = '';
+      pendingPhoto = null;
+      entryPhoto.value = '';
+      entryPhotoName.textContent = 'не выбрано';
+      const now = new Date();
+      if (now.getFullYear() < goal.year) entryDate.value = `${goal.year}-01-01`;
+      else if (now.getFullYear() > goal.year) entryDate.value = `${goal.year}-12-31`;
+      else entryDate.value = todayISO();
+      renderDetail();
+      window.scrollTo(0, 0);
+      scheduleAutoSync();
+    });
+
+    tabMonth.addEventListener('click', () => {
+      chartMode = 'month'; tabMonth.classList.add('active'); tabWeek.classList.remove('active');
+      const goal = goals.find(g => g.id === currentGoalId); if (goal) renderDetail();
+    });
+    tabWeek.addEventListener('click', () => {
+      chartMode = 'week'; tabWeek.classList.add('active'); tabMonth.classList.remove('active');
+      const goal = goals.find(g => g.id === currentGoalId); if (goal) renderDetail();
+    });
+
+    openMeasuresBtn.addEventListener('click', openMeasures);
+    measuresBackBtn.addEventListener('click', () => {
+      measuresView.style.display = 'none';
+      detailView.style.display = 'block';
+      renderDetail();
+      window.scrollTo(0, 0);
+    });
+
+    measureForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const goal = goals.find(g => g.id === currentGoalId);
+      if (!goal) return;
+      const date = measureDate.value;
+      if (!date) { measureDate.focus(); return; }
+      const num = v => {
+        const s = String(v).trim().replace(',', '.');
+        if (s === '') return null;
+        const n = parseFloat(s);
+        return isNaN(n) ? null : +n.toFixed(1);
+      };
+      const m = {
+        id: uid(), date,
+        weight: num(measureWeight.value),
+        chest: num(measureChest.value),
+        waist: num(measureWaist.value),
+        legs: num(measureLegs.value),
+        updatedAt: Date.now()
+      };
+      if (m.weight == null && m.chest == null && m.waist == null && m.legs == null) {
+        alert('Введи хотя бы один параметр');
+        return;
+      }
+      if (!goal.measures) goal.measures = [];
+      goal.measures.push(m);
+      goal.updatedAt = Date.now();
+      saveGoals();
+      measureWeight.value = ''; measureChest.value = ''; measureWaist.value = ''; measureLegs.value = '';
+      measureDate.value = todayISO();
+      renderMeasures();
+      scheduleAutoSync();
+    });
+
+    editGoalBtn.addEventListener('click', () => {
+      const goal = goals.find(g => g.id === currentGoalId);
+      if (!goal) return;
+      editTitle.value = goal.title;
+      editTarget.value = goal.target;
+      editYear.value = goal.year;
+      editModal.classList.add('show');
+    });
+    editCancel.addEventListener('click', () => editModal.classList.remove('show'));
+    editSave.addEventListener('click', () => {
+      const goal = goals.find(g => g.id === currentGoalId);
+      if (!goal) return;
+      const title = editTitle.value.trim();
+      const target = parseInt(editTarget.value, 10);
+      const year = parseInt(editYear.value, 10);
+      if (!title) { alert('Введите название'); return; }
+      if (!target || target < 1) { alert('Введите корректное количество'); return; }
+      if (!year || year < 2020) { alert('Введите корректный год'); return; }
+      goal.title = title; goal.target = target; goal.year = year;
+      goal.updatedAt = Date.now();
+      saveGoals();
+      editModal.classList.remove('show');
+      detailTitle.textContent = goal.title;
+      detailSubtitle.textContent = `${goal.year} год`;
+      renderDetail();
+      scheduleAutoSync();
+    });
+    editModal.addEventListener('click', (e) => { if (e.target === editModal) editModal.classList.remove('show'); });
+
+    deleteGoalBtn.addEventListener('click', () => {
+      if (!confirm('Удалить цель и все её отметки и замеры?')) return;
+      goals = goals.filter(g => g.id !== currentGoalId);
+      saveGoals();
+      closeGoal();
+      scheduleAutoSync();
+    });
+
+    // Путешествия — обработчики
+    addTravelBtn.addEventListener('click', () => {
+      travelStart.value = todayISO();
+      travelEnd.value = '';
+      travelName.value = '';
+      travelNote.value = '';
+      travelModal.classList.add('show');
+    });
+    travelCancel.addEventListener('click', () => travelModal.classList.remove('show'));
+    travelModal.addEventListener('click', (e) => { if (e.target === travelModal) travelModal.classList.remove('show'); });
+    travelSave.addEventListener('click', () => {
+      const name = travelName.value.trim();
+      const start = travelStart.value;
+      const end = travelEnd.value || null;
+      const note = travelNote.value.trim();
+      if (!name) { alert('Введите название'); return; }
+      if (!start) { alert('Введите дату начала'); return; }
+      travels.push({ id: uid(), start, end, name, note, updatedAt: Date.now() });
+      saveTravels();
+      renderTravels();
+      travelModal.classList.remove('show');
+      scheduleAutoSync();
+    });
+    travelStatsBtn.addEventListener('click', () => {
+      mainView.style.display = 'none';
+      travelStatsView.style.display = 'block';
+      travelMonthView.style.display = 'none';
+      renderTravelStats();
+      window.scrollTo(0, 0);
+    });
+    travelStatsBack.addEventListener('click', () => {
+      travelStatsView.style.display = 'none';
+      travelMonthView.style.display = 'none';
+      mainView.style.display = 'block';
+    });
+    travelMonthBack.addEventListener('click', () => {
+      travelMonthView.style.display = 'none';
+      travelStatsView.style.display = 'block';
+      renderTravelStats();
+    });
+
+    cloudSaveBtn.addEventListener('click', () => uploadToYandexDisk());
+    cloudLoadBtn.addEventListener('click', () => smartSyncFromCloud());
+    localExportBtn.addEventListener('click', exportLocal);
+    localImportBtn.addEventListener('click', () => localImportFile.click());
+
+    yearInput.value = new Date().getFullYear();
+    renderMain();
+    renderTravels();
+
+    const lastSync = localStorage.getItem(LAST_SYNC_KEY);
+    if (lastSync) updateLastSyncLabel(+lastSync);
+    if (tokenOk()) {
+      setTimeout(() => smartSyncFromCloud(), 500);
+    } else {
+      setSyncStatus('error', 'Вставь токен Яндекс Диска');
+    }
+  </script>
+</body>
+</html>
