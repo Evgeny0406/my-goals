@@ -192,7 +192,7 @@
 
     <div class="backup-card">
       <div class="backup-title">☁️ Яндекс Диск</div>
-      <div class="backup-hint">Автосохранение включено. При открытии данные подтягиваются с Диска и объединяются с локальными.</div>
+      <div class="backup-hint">Автосохранение включено. На iPhone данные уходят на Диск, на ПК — подтягиваются при открытии. Для переноса на iPhone используйте экспорт/импорт файла.</div>
       <div class="backup-buttons">
         <button class="backup-btn export" id="cloudSaveBtn">☁️ Сохранить</button>
         <button class="backup-btn import" id="cloudLoadBtn">⬇️ Загрузить</button>
@@ -549,38 +549,38 @@
       }
     }
 
-  async function fetchRemoteData() {
-  const res = await fetch(
-    `https://cloud-api.yandex.net/v1/disk/resources/download?path=${encodeURIComponent(YANDEX_FILE)}`,
-    { headers: { Authorization: `OAuth ${YANDEX_TOKEN}` } }
-  );
-  if (!res.ok) throw new Error('download-url ' + res.status);
-  const json = await res.json();
-  const directUrl = json.href;
+    async function fetchRemoteData() {
+      const res = await fetch(
+        `https://cloud-api.yandex.net/v1/disk/resources/download?path=${encodeURIComponent(YANDEX_FILE)}`,
+        { headers: { Authorization: `OAuth ${YANDEX_TOKEN}` } }
+      );
+      if (!res.ok) throw new Error('download-url ' + res.status);
+      const json = await res.json();
+      const directUrl = json.href;
 
-  let fileRes;
-  try {
-    fileRes = await fetch(directUrl);
-    if (!fileRes.ok) throw new Error('direct ' + fileRes.status);
-  } catch (e) {
-    const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(directUrl);
-    fileRes = await fetch(proxy);
-    if (!fileRes.ok) throw new Error('proxy ' + fileRes.status);
-  }
+      let fileRes;
+      try {
+        fileRes = await fetch(directUrl);
+        if (!fileRes.ok) throw new Error('direct ' + fileRes.status);
+      } catch (e) {
+        const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(directUrl);
+        fileRes = await fetch(proxy);
+        if (!fileRes.ok) throw new Error('proxy ' + fileRes.status);
+      }
 
-  const text = await fileRes.text();
-  const data = JSON.parse(text);
+      const text = await fileRes.text();
+      const data = JSON.parse(text);
 
-  let remoteGoals = [];
-  let remoteTravels = [];
-  if (Array.isArray(data)) {
-    remoteGoals = data.map(normalizeGoal);
-  } else if (data && typeof data === 'object') {
-    remoteGoals = (data.goals || []).map(normalizeGoal);
-    remoteTravels = (data.travels || []).map(normalizeTravel);
-  }
-  return { remoteGoals, remoteTravels };
-}
+      let remoteGoals = [];
+      let remoteTravels = [];
+      if (Array.isArray(data)) {
+        remoteGoals = data.map(normalizeGoal);
+      } else if (data && typeof data === 'object') {
+        remoteGoals = (data.goals || []).map(normalizeGoal);
+        remoteTravels = (data.travels || []).map(normalizeTravel);
+      }
+      return { remoteGoals, remoteTravels };
+    }
 
     async function smartSyncFromCloud() {
       if (!tokenOk()) { setSyncStatus('error', 'Нет токена Яндекс Диска'); return; }
@@ -1497,8 +1497,16 @@
 
     const lastSync = localStorage.getItem(LAST_SYNC_KEY);
     if (lastSync) updateLastSyncLabel(+lastSync);
+
     if (tokenOk()) {
-      setTimeout(() => smartSyncFromCloud(), 500);
+      // На iPhone/iPad автоматическое скачивание с Диска отключаем из-за CORS.
+      // Автосохранение на Диск работает. На ПК — полная синхронизация.
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (!isIOS) {
+        setTimeout(() => smartSyncFromCloud(), 500);
+      } else {
+        setSyncStatus('idle', 'Готово (только автосохранение)');
+      }
     } else {
       setSyncStatus('error', 'Вставь токен Яндекс Диска');
     }
