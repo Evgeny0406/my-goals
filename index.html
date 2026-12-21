@@ -42,6 +42,8 @@
     .travel-header { display: flex; justify-content: space-between; align-items: center; }
     .travel-title { font-size: 14px; font-weight: 600; }
     .travel-count { font-size: 12px; color: #8e8e93; }
+    /* FIX: жёстко ограничиваем высоту списка поездок */
+    #travelList { max-height: 300px !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding-right: 2px; }
     .travel-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
     .travel-item { background: #f9f9fb; border-radius: 12px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; }
     .travel-content { flex: 1; min-width: 0; }
@@ -51,6 +53,10 @@
     .travel-delete { background: none; border: none; color: #ff3b30; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
     .travel-edit { background: none; border: none; color: #007aff; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
     .travel-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .travel-filter { display: flex; gap: 8px; }
+    .travel-filter select { flex: 1; padding: 8px 10px; border: 1px solid #e5e5ea; border-radius: 8px; font-size: 14px; font-weight: 600; background: #f9f9fb; color: #1c1c1e; -webkit-appearance: none; appearance: none; }
+    .travel-filter select:focus { border-color: #007aff; background: #fff; outline: none; }
+
     .month-stats-table { width: 100%; border-collapse: collapse; font-size: 14px; }
     .month-stats-table th, .month-stats-table td { padding: 8px 6px; border-bottom: 1px solid #e5e5ea; text-align: left; }
     .month-stats-table th { color: #8e8e93; font-weight: 600; font-size: 12px; }
@@ -85,6 +91,10 @@
     .activity-toggle { display: flex; background: #f2f2f7; border-radius: 8px; padding: 2px; }
     .activity-toggle button { border: none; background: transparent; padding: 5px 10px; font-size: 13px; font-weight: 600; color: #8e8e93; border-radius: 6px; cursor: pointer; }
     .activity-toggle button.active { background: #fff; color: #007aff; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .activity-period { display: flex; gap: 8px; margin-bottom: 10px; }
+    .activity-period select { flex: 1; padding: 8px 10px; border: 1px solid #e5e5ea; border-radius: 8px; font-size: 14px; font-weight: 600; background: #f9f9fb; color: #1c1c1e; -webkit-appearance: none; appearance: none; }
+    .activity-period select:focus { border-color: #007aff; background: #fff; outline: none; }
+    .activity-period.hidden { display: none; }
     .chart { display: flex; align-items: flex-end; gap: 2px; height: 64px; margin-bottom: 6px; }
     .chart-bar { flex: 1; background: #e5e5ea; border-radius: 3px 3px 0 0; min-height: 3px; transition: height 0.25s ease, background 0.2s; }
     .chart-bar.has { background: #34c759; }
@@ -111,13 +121,16 @@
     .file-input-hidden { display: none; }
 
     .entries-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-    .entry-item { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: flex-start; gap: 12px; }
+    .entry-item { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: flex-start; gap: 8px; }
     .entry-content { flex: 1; min-width: 0; }
     .entry-date { font-size: 13px; color: #8e8e93; font-weight: 600; margin-bottom: 2px; }
     .entry-note { font-size: 15px; color: #1c1c1e; line-height: 1.4; word-break: break-word; }
     .entry-thumb { margin-top: 6px; max-width: 110px; max-height: 110px; border-radius: 8px; cursor: pointer; display: block; border: 1px solid #e5e5ea; object-fit: cover; }
     .entry-delete { background: none; border: none; color: #ff3b30; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
     .entry-delete:active { background: #ffe5e3; }
+    .entry-edit { background: none; border: none; color: #007aff; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; flex-shrink: 0; }
+    .entry-edit:active { background: #e5f1ff; }
+    .entry-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 
     .action-btn { width: 100%; margin-top: 12px; padding: 14px; border: none; border-radius: 12px; background: #fff; color: #007aff; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
     .action-btn:active { background: #e5f1ff; }
@@ -134,6 +147,8 @@
     .modal-actions button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
     .modal-cancel { background: #e5e5ea; color: #1c1c1e; }
     .modal-save { background: #007aff; color: #fff; }
+    .modal .measure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .modal .measure-grid input { padding: 12px 12px; font-size: 15px; }
 
     .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; cursor: zoom-out; }
     .lightbox.show { display: flex; }
@@ -147,7 +162,7 @@
     .measure-form button:active { transform: scale(0.98); }
 
     .measure-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-    .measure-item { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: flex-start; gap: 10px; }
+    .measure-item { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); display: flex; align-items: flex-start; gap: 8px; }
     .measure-content { flex: 1; min-width: 0; }
     .measure-date { font-size: 13px; color: #8e8e93; font-weight: 600; margin-bottom: 4px; }
     .measure-values { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 14px; }
@@ -168,7 +183,7 @@
     <p class="subtitle">Отслеживай прогресс в этом году</p>
 
     <form class="add-form" id="addForm">
-      <input type="text" id="goalInput" placeholder="Название цели (например: 156 тренировок)" maxlength="120" required>
+      <input type="text" id="goalInput" placeholder="Название цели" maxlength="120" required>
       <div class="add-row">
         <input type="number" id="targetInput" min="1" max="100000" placeholder="Сколько раз" inputmode="numeric" required>
         <input type="number" id="yearInput" min="2020" max="2100" placeholder="Год" inputmode="numeric" required>
@@ -188,6 +203,10 @@
       <div class="backup-buttons">
         <button class="backup-btn export" id="addTravelBtn" type="button">＋ Добавить поездку</button>
         <button class="backup-btn import" id="travelStatsBtn" type="button">📊 Статистика</button>
+      </div>
+      <div class="travel-filter">
+        <select id="travelFilterYear"></select>
+        <select id="travelFilterMonth"></select>
       </div>
       <ul class="travel-list" id="travelList"></ul>
     </div>
@@ -233,6 +252,10 @@
           <button type="button" id="tabMonth" class="active">Месяц</button>
           <button type="button" id="tabWeek">Неделя</button>
         </div>
+      </div>
+      <div class="activity-period" id="activityPeriod">
+        <select id="chartMonthSelect"></select>
+        <select id="chartYearSelect"></select>
       </div>
       <div class="chart" id="chart"></div>
       <div class="chart-labels" id="chartLabels"></div>
@@ -340,6 +363,43 @@
       </div>
       <div class="modal-actions" style="margin-top:-4px;">
         <button class="modal-cancel" id="tokenClear" style="color:#ff3b30;">Очистить токен</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="entryEditModal">
+    <div class="modal">
+      <h2>Редактировать отметку</h2>
+      <input type="date" id="entryEditDate" required>
+      <input type="text" id="entryEditNote" maxlength="200" placeholder="Что делал? (необязательно)">
+      <div class="file-row">
+        <label class="file-btn" for="entryEditPhoto">📷 Фото</label>
+        <input type="file" id="entryEditPhoto" accept="image/*" class="file-input-hidden">
+        <span class="file-name" id="entryEditPhotoName">не выбрано</span>
+      </div>
+      <div class="modal-actions" id="entryEditPhotoActions" style="margin-top:-4px; display:none;">
+        <button class="modal-cancel" id="entryEditPhotoRemove" style="color:#ff3b30;">Удалить фото</button>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="entryEditCancel">Отмена</button>
+        <button class="modal-save" id="entryEditSave">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="measureEditModal">
+    <div class="modal">
+      <h2>Редактировать замер</h2>
+      <input type="date" id="measureEditDate" required>
+      <div class="measure-grid">
+        <input type="number" id="measureEditWeight" step="0.1" min="0" placeholder="Вес, кг" inputmode="decimal">
+        <input type="number" id="measureEditChest" step="0.1" min="0" placeholder="Грудь, см" inputmode="decimal">
+        <input type="number" id="measureEditWaist" step="0.1" min="0" placeholder="Талия, см" inputmode="decimal">
+        <input type="number" id="measureEditLegs" step="0.1" min="0" placeholder="Ноги, см" inputmode="decimal">
+      </div>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="measureEditCancel">Отмена</button>
+        <button class="modal-save" id="measureEditSave">Сохранить</button>
       </div>
     </div>
   </div>
@@ -690,8 +750,19 @@
     let travels = loadTravels();
     let currentGoalId = null;
     let chartMode = 'month';
+    let chartMonth = null;
+    let chartYear = null;
     let pendingPhoto = null;
     let editingTravelId = null;
+    let editingEntryId = null;
+    let editingEntryPhoto = null;
+    let entryEditPhotoChanged = false;
+    let entryEditPhotoRemoved = false;
+    let editingMeasureId = null;
+
+    /* FIX: отдельные переменные состояния, чтобы не конфликтовать с DOM-элементами */
+    let travelFilterYearValue = 'all';
+    let travelFilterMonthValue = 'all';
 
     const mainView = document.getElementById('mainView');
     const detailView = document.getElementById('detailView');
@@ -729,6 +800,9 @@
     const activitySummary = document.getElementById('activitySummary');
     const tabMonth = document.getElementById('tabMonth');
     const tabWeek = document.getElementById('tabWeek');
+    const activityPeriod = document.getElementById('activityPeriod');
+    const chartMonthSelect = document.getElementById('chartMonthSelect');
+    const chartYearSelect = document.getElementById('chartYearSelect');
     const measuresBackBtn = document.getElementById('measuresBackBtn');
     const measuresSubtitle = document.getElementById('measuresSubtitle');
     const measureForm = document.getElementById('measureForm');
@@ -769,12 +843,34 @@
     const travelMonthSubtitle = document.getElementById('travelMonthSubtitle');
     const travelMonthList = document.getElementById('travelMonthList');
 
+    const travelFilterYearEl = document.getElementById('travelFilterYear');
+    const travelFilterMonthEl = document.getElementById('travelFilterMonth');
+
     const tokenBtn = document.getElementById('tokenBtn');
     const tokenModal = document.getElementById('tokenModal');
     const tokenInput = document.getElementById('tokenInput');
     const tokenCancel = document.getElementById('tokenCancel');
     const tokenSave = document.getElementById('tokenSave');
     const tokenClear = document.getElementById('tokenClear');
+
+    const entryEditModal = document.getElementById('entryEditModal');
+    const entryEditDate = document.getElementById('entryEditDate');
+    const entryEditNote = document.getElementById('entryEditNote');
+    const entryEditPhoto = document.getElementById('entryEditPhoto');
+    const entryEditPhotoName = document.getElementById('entryEditPhotoName');
+    const entryEditPhotoActions = document.getElementById('entryEditPhotoActions');
+    const entryEditPhotoRemove = document.getElementById('entryEditPhotoRemove');
+    const entryEditCancel = document.getElementById('entryEditCancel');
+    const entryEditSave = document.getElementById('entryEditSave');
+
+    const measureEditModal = document.getElementById('measureEditModal');
+    const measureEditDate = document.getElementById('measureEditDate');
+    const measureEditWeight = document.getElementById('measureEditWeight');
+    const measureEditChest = document.getElementById('measureEditChest');
+    const measureEditWaist = document.getElementById('measureEditWaist');
+    const measureEditLegs = document.getElementById('measureEditLegs');
+    const measureEditCancel = document.getElementById('measureEditCancel');
+    const measureEditSave = document.getElementById('measureEditSave');
 
     function compressImage(file, maxSide = 900, quality = 0.75) {
       return new Promise((resolve, reject) => {
@@ -823,16 +919,45 @@
       return { color: '#ff3b30', state: 'active' };
     }
 
+    function defaultChartPeriod(goal) {
+      const now = new Date();
+      const targetYear = goal.year;
+      if (now.getFullYear() === targetYear) return { year: now.getFullYear(), month: now.getMonth() };
+      if (now.getFullYear() < targetYear) return { year: targetYear, month: 0 };
+      return { year: targetYear, month: 11 };
+    }
+
+    function availableChartYears(goal) {
+      const set = new Set([goal.year, new Date().getFullYear()]);
+      (goal.entries || []).forEach(e => {
+        if (!e.deleted && e.date && /^\d{4}-\d{2}-\d{2}$/.test(e.date)) {
+          set.add(+e.date.slice(0, 4));
+        }
+      });
+      return Array.from(set).sort((a, b) => b - a);
+    }
+
+    function ensureChartPeriod(goal) {
+      const years = availableChartYears(goal);
+      if (chartYear == null || !years.includes(chartYear)) {
+        const d = defaultChartPeriod(goal);
+        chartYear = d.year;
+        chartMonth = d.month;
+      }
+      if (chartMonth == null || chartMonth < 0 || chartMonth > 11) {
+        chartMonth = defaultChartPeriod(goal).month;
+      }
+    }
+
     function periodInfo(goal) {
       const yearEntries = entriesForYear(goal);
       const now = new Date();
       const targetYear = goal.year;
 
       if (chartMode === 'month') {
-        let showYear, showMonth;
-        if (now.getFullYear() === targetYear) { showYear = now.getFullYear(); showMonth = now.getMonth(); }
-        else if (now.getFullYear() < targetYear) { showYear = targetYear; showMonth = 0; }
-        else { showYear = targetYear; showMonth = 11; }
+        ensureChartPeriod(goal);
+        const showYear = chartYear;
+        const showMonth = chartMonth;
         const prefix = `${showYear}-${String(showMonth + 1).padStart(2, '0')}-`;
         const count = yearEntries.filter(e => e.date.startsWith(prefix)).length;
         const label = `В ${MONTHS_PREP[showMonth]} ${showYear}`;
@@ -923,10 +1048,9 @@
       const countByDate = {};
       yearEntries.forEach(e => { countByDate[e.date] = (countByDate[e.date] || 0) + 1; });
       if (chartMode === 'month') {
-        let showYear, showMonth;
-        if (now.getFullYear() === targetYear) { showYear = now.getFullYear(); showMonth = now.getMonth(); }
-        else if (now.getFullYear() < targetYear) { showYear = targetYear; showMonth = 0; }
-        else { showYear = targetYear; showMonth = 11; }
+        ensureChartPeriod(goal);
+        const showYear = chartYear;
+        const showMonth = chartMonth;
         const daysInMonth = new Date(showYear, showMonth + 1, 0).getDate();
         const days = [];
         let total = 0;
@@ -962,6 +1086,16 @@
     }
     function renderChart(goal) {
       const data = buildChartData(goal);
+
+      if (chartMode === 'month') {
+        activityPeriod.classList.remove('hidden');
+        const years = availableChartYears(goal);
+        chartYearSelect.innerHTML = years.map(y => `<option value="${y}" ${y === chartYear ? 'selected' : ''}>${y}</option>`).join('');
+        chartMonthSelect.innerHTML = MONTHS_NOM.map((m, i) => `<option value="${i}" ${i === chartMonth ? 'selected' : ''}>${m}</option>`).join('');
+      } else {
+        activityPeriod.classList.add('hidden');
+      }
+
       chartEl.innerHTML = '';
       chartLabels.innerHTML = '';
       const maxCount = Math.max(1, ...data.days.map(d => d.count));
@@ -1044,6 +1178,8 @@
       entryPhoto.value = '';
       entryPhotoName.textContent = 'не выбрано';
       chartMode = 'month';
+      chartMonth = null;
+      chartYear = null;
       tabMonth.classList.add('active');
       tabWeek.classList.remove('active');
       renderDetail();
@@ -1114,10 +1250,14 @@
             ${entry.note ? `<div class="entry-note">${escapeHtml(entry.note)}</div>` : ''}
             ${entry.photo ? `<img class="entry-thumb" src="${entry.photo}" alt="Фото">` : ''}
           </div>
-          <button class="entry-delete" aria-label="Удалить отметку">✕</button>
+          <div class="entry-actions">
+            <button class="entry-edit" aria-label="Редактировать отметку">✎</button>
+            <button class="entry-delete" aria-label="Удалить отметку">✕</button>
+          </div>
         `;
         const thumb = li.querySelector('.entry-thumb');
         if (thumb) thumb.addEventListener('click', () => openLightbox(entry.photo));
+        li.querySelector('.entry-edit').addEventListener('click', () => openEntryEdit(entry.id));
         li.querySelector('.entry-delete').addEventListener('click', () => {
           if (confirm('Удалить эту отметку?')) {
             const e = goal.entries.find(x => x.id === entry.id);
@@ -1132,18 +1272,149 @@
       });
     }
 
+    function openEntryEdit(entryId) {
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
+      if (!goal) return;
+      const entry = goal.entries.find(e => e.id === entryId && !e.deleted);
+      if (!entry) return;
+      editingEntryId = entryId;
+      editingEntryPhoto = entry.photo || null;
+      entryEditPhotoChanged = false;
+      entryEditPhotoRemoved = false;
+      entryEditDate.value = entry.date;
+      entryEditNote.value = entry.note || '';
+      entryEditPhoto.value = '';
+      if (entry.photo) {
+        entryEditPhotoName.textContent = 'есть фото';
+        entryEditPhotoActions.style.display = 'flex';
+      } else {
+        entryEditPhotoName.textContent = 'не выбрано';
+        entryEditPhotoActions.style.display = 'none';
+      }
+      entryEditModal.classList.add('show');
+    }
+
+    entryEditPhoto.addEventListener('change', async () => {
+      const file = entryEditPhoto.files && entryEditPhoto.files[0];
+      if (!file) return;
+      entryEditPhotoName.textContent = 'сжимаю…';
+      try {
+        const dataUrl = await compressImage(file);
+        editingEntryPhoto = dataUrl;
+        entryEditPhotoChanged = true;
+        entryEditPhotoRemoved = false;
+        entryEditPhotoName.textContent = file.name + ' (готово)';
+        entryEditPhotoActions.style.display = 'flex';
+      } catch (err) {
+        entryEditPhotoName.textContent = 'не удалось обработать';
+        alert('Не удалось обработать фото. Попробуй другое.');
+      }
+    });
+
+    entryEditPhotoRemove.addEventListener('click', () => {
+      editingEntryPhoto = null;
+      entryEditPhotoChanged = false;
+      entryEditPhotoRemoved = true;
+      entryEditPhoto.value = '';
+      entryEditPhotoName.textContent = 'фото удалено';
+      entryEditPhotoActions.style.display = 'none';
+    });
+
+    entryEditSave.addEventListener('click', () => {
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
+      if (!goal || !editingEntryId) return;
+      const entry = goal.entries.find(e => e.id === editingEntryId && !e.deleted);
+      if (!entry) { entryEditModal.classList.remove('show'); return; }
+      const date = entryEditDate.value;
+      if (!date) { entryEditDate.focus(); return; }
+      if (!date.startsWith(String(goal.year) + '-')) {
+        if (!confirm(`Дата не в ${goal.year} году. Всё равно сохранить? Отметка не войдёт в прогресс этой цели.`)) return;
+      }
+      entry.date = date;
+      entry.note = entryEditNote.value.trim();
+      if (entryEditPhotoRemoved) entry.photo = null;
+      else if (entryEditPhotoChanged) entry.photo = editingEntryPhoto;
+      entry.updatedAt = Date.now();
+      goal.updatedAt = Date.now();
+      if (!saveGoals()) return;
+      editingEntryId = null;
+      editingEntryPhoto = null;
+      entryEditPhotoChanged = false;
+      entryEditPhotoRemoved = false;
+      entryEditModal.classList.remove('show');
+      renderDetail();
+      scheduleAutoSync();
+    });
+
+    entryEditCancel.addEventListener('click', () => {
+      editingEntryId = null;
+      editingEntryPhoto = null;
+      entryEditPhotoChanged = false;
+      entryEditPhotoRemoved = false;
+      entryEditModal.classList.remove('show');
+    });
+    entryEditModal.addEventListener('click', (e) => {
+      if (e.target === entryEditModal) {
+        editingEntryId = null;
+        editingEntryPhoto = null;
+        entryEditPhotoChanged = false;
+        entryEditPhotoRemoved = false;
+        entryEditModal.classList.remove('show');
+      }
+    });
+
+    /* FIX: годы берём из start, end, годов целей и текущего года */
+    function availableTravelYears() {
+      const set = new Set([new Date().getFullYear()]);
+      goals.filter(g => !g.deleted).forEach(g => { if (g.year) set.add(+g.year); });
+      travels.filter(t => !t.deleted).forEach(t => {
+        if (t.start && /^\d{4}/.test(t.start)) set.add(+t.start.slice(0, 4));
+        if (t.end && /^\d{4}/.test(t.end)) set.add(+t.end.slice(0, 4));
+      });
+      return Array.from(set).sort((a, b) => b - a);
+    }
+
+    function filteredTravels() {
+      return travels.filter(t => {
+        if (t.deleted || !t.start) return false;
+        const y = +t.start.slice(0, 4);
+        const m = +t.start.slice(5, 7) - 1;
+        if (travelFilterYearValue !== 'all' && y !== +travelFilterYearValue) return false;
+        if (travelFilterMonthValue !== 'all' && m !== +travelFilterMonthValue) return false;
+        return true;
+      });
+    }
+
+    function renderTravelFilter() {
+      const years = availableTravelYears();
+      if (travelFilterYearValue !== 'all' && !years.includes(+travelFilterYearValue)) travelFilterYearValue = 'all';
+      travelFilterYearEl.innerHTML =
+        `<option value="all" ${travelFilterYearValue === 'all' ? 'selected' : ''}>Все года</option>` +
+        years.map(y => `<option value="${y}" ${String(y) === String(travelFilterYearValue) ? 'selected' : ''}>${y}</option>`).join('');
+
+      travelFilterMonthEl.innerHTML =
+        `<option value="all" ${travelFilterMonthValue === 'all' ? 'selected' : ''}>Все месяцы</option>` +
+        MONTHS_NOM.map((m, i) => `<option value="${i}" ${String(i) === String(travelFilterMonthValue) ? 'selected' : ''}>${m}</option>`).join('');
+    }
+
     function renderTravels() {
-      const visible = travels.filter(t => !t.deleted);
-      travelCount.textContent = visible.length ? `${visible.length} поездок` : '0';
+      renderTravelFilter();
+      const allVisible = travels.filter(t => !t.deleted);
+      const list = filteredTravels().slice().sort((a, b) => b.start.localeCompare(a.start));
+
+      travelCount.textContent = list.length === allVisible.length
+        ? (allVisible.length ? `${allVisible.length} поездок` : '0')
+        : `${list.length} из ${allVisible.length}`;
+
       travelList.innerHTML = '';
-      if (!visible.length) {
+      if (!list.length) {
         const empty = document.createElement('li');
         empty.className = 'empty-state';
-        empty.textContent = 'Пока нет поездок. Добавь первую!';
+        empty.textContent = allVisible.length ? 'Нет поездок по выбранному фильтру.' : 'Пока нет поездок. Добавь первую!';
         travelList.appendChild(empty);
         return;
       }
-      [...visible].sort((a, b) => b.start.localeCompare(a.start)).forEach(t => {
+      list.forEach(t => {
         const li = document.createElement('li');
         li.className = 'travel-item';
         const dateStr = t.end && t.end !== t.start
@@ -1179,7 +1450,11 @@
 
     function renderTravelStats() {
       const yearsSet = new Set([new Date().getFullYear()]);
-      travels.filter(t => !t.deleted && t.start).forEach(t => yearsSet.add(+t.start.slice(0, 4)));
+      goals.filter(g => !g.deleted).forEach(g => { if (g.year) yearsSet.add(+g.year); });
+      travels.filter(t => !t.deleted).forEach(t => {
+        if (t.start && /^\d{4}/.test(t.start)) yearsSet.add(+t.start.slice(0, 4));
+        if (t.end && /^\d{4}/.test(t.end)) yearsSet.add(+t.end.slice(0, 4));
+      });
       const years = Array.from(yearsSet).sort((a, b) => b - a);
       const prevValue = travelStatsYear.value ? +travelStatsYear.value : new Date().getFullYear();
       travelStatsYear.innerHTML = years.map(y => `<option value="${y}" ${y === prevValue ? 'selected' : ''}>${y}</option>`).join('');
@@ -1302,8 +1577,12 @@
             <div class="measure-date">${formatDate(m.date)}</div>
             <div class="measure-values">${parts.join('')}</div>
           </div>
-          <button class="entry-delete" aria-label="Удалить замер">✕</button>
+          <div class="entry-actions">
+            <button class="entry-edit" aria-label="Редактировать замер">✎</button>
+            <button class="entry-delete" aria-label="Удалить замер">✕</button>
+          </div>
         `;
+        li.querySelector('.entry-edit').addEventListener('click', () => openMeasureEdit(m.id));
         li.querySelector('.entry-delete').addEventListener('click', () => {
           if (confirm('Удалить этот замер?')) {
             const m2 = goal.measures.find(x => x.id === m.id);
@@ -1325,6 +1604,66 @@
       const cls = diff > 0 ? 'delta-up' : 'delta-down';
       return `<span class="measure-delta ${cls}">${sign}${diff} ${unit}</span>`;
     }
+
+    function openMeasureEdit(measureId) {
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
+      if (!goal) return;
+      const m = goal.measures.find(x => x.id === measureId && !x.deleted);
+      if (!m) return;
+      editingMeasureId = measureId;
+      measureEditDate.value = m.date;
+      measureEditWeight.value = m.weight != null ? m.weight : '';
+      measureEditChest.value = m.chest != null ? m.chest : '';
+      measureEditWaist.value = m.waist != null ? m.waist : '';
+      measureEditLegs.value = m.legs != null ? m.legs : '';
+      measureEditModal.classList.add('show');
+    }
+
+    measureEditSave.addEventListener('click', () => {
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
+      if (!goal || !editingMeasureId) return;
+      const m = goal.measures.find(x => x.id === editingMeasureId && !x.deleted);
+      if (!m) { measureEditModal.classList.remove('show'); return; }
+      const date = measureEditDate.value;
+      if (!date) { measureEditDate.focus(); return; }
+      const num = v => {
+        const s = String(v).trim().replace(',', '.');
+        if (s === '') return null;
+        const n = parseFloat(s);
+        return isNaN(n) ? null : +n.toFixed(1);
+      };
+      const weight = num(measureEditWeight.value);
+      const chest = num(measureEditChest.value);
+      const waist = num(measureEditWaist.value);
+      const legs = num(measureEditLegs.value);
+      if (weight == null && chest == null && waist == null && legs == null) {
+        alert('Введи хотя бы один параметр');
+        return;
+      }
+      m.date = date;
+      m.weight = weight;
+      m.chest = chest;
+      m.waist = waist;
+      m.legs = legs;
+      m.updatedAt = Date.now();
+      goal.updatedAt = Date.now();
+      saveGoals();
+      editingMeasureId = null;
+      measureEditModal.classList.remove('show');
+      renderMeasures();
+      scheduleAutoSync();
+    });
+
+    measureEditCancel.addEventListener('click', () => {
+      editingMeasureId = null;
+      measureEditModal.classList.remove('show');
+    });
+    measureEditModal.addEventListener('click', (e) => {
+      if (e.target === measureEditModal) {
+        editingMeasureId = null;
+        measureEditModal.classList.remove('show');
+      }
+    });
 
     function openLightbox(src) {
       lightboxImg.src = src;
@@ -1448,6 +1787,17 @@
     tabWeek.addEventListener('click', () => {
       chartMode = 'week'; tabWeek.classList.add('active'); tabMonth.classList.remove('active');
       const goal = goals.find(g => g.id === currentGoalId && !g.deleted); if (goal) renderDetail();
+    });
+
+    chartMonthSelect.addEventListener('change', () => {
+      chartMonth = +chartMonthSelect.value;
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
+      if (goal) renderDetail();
+    });
+    chartYearSelect.addEventListener('change', () => {
+      chartYear = +chartYearSelect.value;
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
+      if (goal) renderDetail();
     });
 
     openMeasuresBtn.addEventListener('click', openMeasures);
@@ -1583,6 +1933,15 @@
       travelMonthView.style.display = 'none';
       travelStatsView.style.display = 'block';
       renderTravelStats();
+    });
+
+    travelFilterYearEl.addEventListener('change', () => {
+      travelFilterYearValue = travelFilterYearEl.value;
+      renderTravels();
+    });
+    travelFilterMonthEl.addEventListener('change', () => {
+      travelFilterMonthValue = travelFilterMonthEl.value;
+      renderTravels();
     });
 
     // Токен
