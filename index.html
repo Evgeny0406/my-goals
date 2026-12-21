@@ -49,6 +49,8 @@
     .travel-name { font-size: 15px; font-weight: 600; margin-top: 2px; }
     .travel-note { font-size: 14px; color: #3a3a3c; margin-top: 2px; }
     .travel-delete { background: none; border: none; color: #ff3b30; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+    .travel-edit { background: none; border: none; color: #007aff; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+    .travel-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
     .month-stats-table { width: 100%; border-collapse: collapse; font-size: 14px; }
     .month-stats-table th, .month-stats-table td { padding: 8px 6px; border-bottom: 1px solid #e5e5ea; text-align: left; }
     .month-stats-table th { color: #8e8e93; font-weight: 600; font-size: 12px; }
@@ -126,8 +128,8 @@
     .modal-overlay.show { display: flex; }
     .modal { background: #fff; border-radius: 16px; padding: 18px; width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
     .modal h2 { font-size: 18px; text-align: center; margin-bottom: 4px; }
-    .modal input { padding: 12px 14px; border: 1px solid #e5e5ea; border-radius: 10px; font-size: 16px; outline: none; background: #f9f9fb; }
-    .modal input:focus { border-color: #007aff; background: #fff; }
+    .modal input, .modal select { padding: 12px 14px; border: 1px solid #e5e5ea; border-radius: 10px; font-size: 16px; outline: none; background: #f9f9fb; }
+    .modal input:focus, .modal select:focus { border-color: #007aff; background: #fff; }
     .modal-actions { display: flex; gap: 10px; }
     .modal-actions button { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
     .modal-cancel { background: #e5e5ea; color: #1c1c1e; }
@@ -280,6 +282,12 @@
     <button class="back-btn" id="travelStatsBack">‹ Назад</button>
     <h1>📊 Статистика поездок</h1>
     <p class="subtitle" id="travelStatsSubtitle"></p>
+    <div class="backup-card" style="margin-top:0; margin-bottom:12px;">
+      <div class="file-row">
+        <label style="font-size:14px;font-weight:600;flex-shrink:0;">Год:</label>
+        <select id="travelStatsYear" style="flex:1;padding:10px 12px;border:1px solid #e5e5ea;border-radius:10px;font-size:15px;background:#f9f9fb;"></select>
+      </div>
+    </div>
     <div class="backup-card" style="margin-top:0;">
       <table class="month-stats-table" id="monthStatsTable"></table>
     </div>
@@ -307,7 +315,7 @@
 
   <div class="modal-overlay" id="travelModal">
     <div class="modal">
-      <h2>Добавить поездку</h2>
+      <h2 id="travelModalTitle">Добавить поездку</h2>
       <input type="date" id="travelStart">
       <input type="date" id="travelEnd">
       <input type="text" id="travelName" maxlength="120" placeholder="Куда / чем занимался">
@@ -396,12 +404,14 @@
         target: g.target || 1,
         year: g.year || new Date().getFullYear(),
         updatedAt: g.updatedAt || Date.now(),
+        deleted: !!g.deleted,
         entries: (g.entries || []).map(e => ({
           id: e.id || uid(),
           date: e.date || todayISO(),
           note: e.note || '',
           photo: e.photo || null,
-          updatedAt: e.updatedAt || Date.now()
+          updatedAt: e.updatedAt || Date.now(),
+          deleted: !!e.deleted
         })),
         measures: (g.measures || []).map(m => ({
           id: m.id || uid(),
@@ -410,7 +420,8 @@
           chest: m.chest ?? null,
           waist: m.waist ?? null,
           legs: m.legs ?? null,
-          updatedAt: m.updatedAt || Date.now()
+          updatedAt: m.updatedAt || Date.now(),
+          deleted: !!m.deleted
         }))
       };
     }
@@ -422,7 +433,8 @@
         end: t.end || null,
         name: t.name || '',
         note: t.note || '',
-        updatedAt: t.updatedAt || Date.now()
+        updatedAt: t.updatedAt || Date.now(),
+        deleted: !!t.deleted
       };
     }
 
@@ -487,6 +499,7 @@
         target: useRemote ? remote.target : local.target,
         year: useRemote ? remote.year : local.year,
         updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0),
+        deleted: useRemote ? !!remote.deleted : !!local.deleted,
         entries,
         measures
       };
@@ -504,19 +517,19 @@
         const l = localMap.get(id);
         const r = remoteMap.get(id);
         if (l && r) {
-          const beforeEntries = (l.entries || []).length;
-          const beforeMeasures = (l.measures || []).length;
+          const beforeEntries = (l.entries || []).filter(e => !e.deleted).length;
+          const beforeMeasures = (l.measures || []).filter(m => !m.deleted).length;
           const m = mergeGoal(l, r);
-          addedEntries += Math.max(0, m.entries.length - beforeEntries);
-          addedMeasures += Math.max(0, m.measures.length - beforeMeasures);
+          addedEntries += Math.max(0, m.entries.filter(e => !e.deleted).length - beforeEntries);
+          addedMeasures += Math.max(0, m.measures.filter(x => !x.deleted).length - beforeMeasures);
           merged.push(m);
         } else if (l) {
           merged.push(l);
         } else if (r) {
           merged.push(r);
-          addedGoals++;
-          addedEntries += (r.entries || []).length;
-          addedMeasures += (r.measures || []).length;
+          if (!r.deleted) addedGoals++;
+          addedEntries += (r.entries || []).filter(e => !e.deleted).length;
+          addedMeasures += (r.measures || []).filter(m => !m.deleted).length;
         }
       });
       return { merged, stats: { addedGoals, addedEntries, addedMeasures } };
@@ -540,7 +553,7 @@
           merged.push(l);
         } else if (r) {
           merged.push(r);
-          addedTravels++;
+          if (!r.deleted) addedTravels++;
         }
       });
       return { merged, addedTravels };
@@ -672,11 +685,13 @@
         } else retryCount = 0;
       }, 1500);
     }
+
     let goals = loadGoals();
     let travels = loadTravels();
     let currentGoalId = null;
     let chartMode = 'month';
     let pendingPhoto = null;
+    let editingTravelId = null;
 
     const mainView = document.getElementById('mainView');
     const detailView = document.getElementById('detailView');
@@ -738,8 +753,10 @@
     const travelStatsBtn = document.getElementById('travelStatsBtn');
     const travelStatsBack = document.getElementById('travelStatsBack');
     const travelStatsSubtitle = document.getElementById('travelStatsSubtitle');
+    const travelStatsYear = document.getElementById('travelStatsYear');
     const monthStatsTable = document.getElementById('monthStatsTable');
     const travelModal = document.getElementById('travelModal');
+    const travelModalTitle = document.getElementById('travelModalTitle');
     const travelStart = document.getElementById('travelStart');
     const travelEnd = document.getElementById('travelEnd');
     const travelName = document.getElementById('travelName');
@@ -784,7 +801,7 @@
 
     function entriesForYear(goal) {
       const y = String(goal.year);
-      return goal.entries.filter(e => e.date && e.date.startsWith(y + '-'));
+      return goal.entries.filter(e => !e.deleted && e.date && e.date.startsWith(y + '-'));
     }
 
     function progressStatus(goal) {
@@ -976,14 +993,15 @@
 
     function renderMain() {
       goalsList.innerHTML = '';
-      if (goals.length === 0) {
+      const visible = goals.filter(g => !g.deleted);
+      if (visible.length === 0) {
         const empty = document.createElement('li');
         empty.className = 'empty-state';
         empty.textContent = 'Пока нет целей. Добавь первую!';
         goalsList.appendChild(empty);
         return;
       }
-      goals.forEach(goal => {
+      visible.forEach(goal => {
         const done = entriesForYear(goal).length;
         const percent = goal.target > 0 ? Math.min(100, Math.round(done / goal.target * 100)) : 0;
         const st = progressStatus(goal);
@@ -1008,7 +1026,7 @@
 
     function openGoal(id) {
       currentGoalId = id;
-      const goal = goals.find(g => g.id === id);
+      const goal = goals.find(g => g.id === id && !g.deleted);
       if (!goal) return;
       mainView.style.display = 'none';
       measuresView.style.display = 'none';
@@ -1043,7 +1061,7 @@
       window.scrollTo(0, 0);
     }
     function renderDetail() {
-      const goal = goals.find(g => g.id === currentGoalId);
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
       if (!goal) return;
       const stats = computeStats(goal);
       const st = progressStatus(goal);
@@ -1102,7 +1120,8 @@
         if (thumb) thumb.addEventListener('click', () => openLightbox(entry.photo));
         li.querySelector('.entry-delete').addEventListener('click', () => {
           if (confirm('Удалить эту отметку?')) {
-            goal.entries = goal.entries.filter(e => e.id !== entry.id);
+            const e = goal.entries.find(x => x.id === entry.id);
+            if (e) { e.deleted = true; e.updatedAt = Date.now(); }
             goal.updatedAt = Date.now();
             saveGoals();
             renderDetail();
@@ -1114,16 +1133,17 @@
     }
 
     function renderTravels() {
-      travelCount.textContent = travels.length ? `${travels.length} поездок` : '0';
+      const visible = travels.filter(t => !t.deleted);
+      travelCount.textContent = visible.length ? `${visible.length} поездок` : '0';
       travelList.innerHTML = '';
-      if (!travels.length) {
+      if (!visible.length) {
         const empty = document.createElement('li');
         empty.className = 'empty-state';
         empty.textContent = 'Пока нет поездок. Добавь первую!';
         travelList.appendChild(empty);
         return;
       }
-      [...travels].sort((a, b) => b.start.localeCompare(a.start)).forEach(t => {
+      [...visible].sort((a, b) => b.start.localeCompare(a.start)).forEach(t => {
         const li = document.createElement('li');
         li.className = 'travel-item';
         const dateStr = t.end && t.end !== t.start
@@ -1135,11 +1155,19 @@
             <div class="travel-name">${escapeHtml(t.name)}</div>
             ${t.note ? `<div class="travel-note">${escapeHtml(t.note)}</div>` : ''}
           </div>
-          <button class="travel-delete" aria-label="Удалить поездку">✕</button>
+          <div class="travel-actions">
+            <button class="travel-edit" aria-label="Редактировать поездку">✎</button>
+            <button class="travel-delete" aria-label="Удалить поездку">✕</button>
+          </div>
         `;
+        li.querySelector('.travel-edit').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openTravelEdit(t.id);
+        });
         li.querySelector('.travel-delete').addEventListener('click', () => {
           if (confirm('Удалить эту поездку?')) {
-            travels = travels.filter(x => x.id !== t.id);
+            const t2 = travels.find(x => x.id === t.id);
+            if (t2) { t2.deleted = true; t2.updatedAt = Date.now(); }
             saveTravels();
             renderTravels();
             scheduleAutoSync();
@@ -1150,10 +1178,16 @@
     }
 
     function renderTravelStats() {
-      const year = new Date().getFullYear();
+      const yearsSet = new Set([new Date().getFullYear()]);
+      travels.filter(t => !t.deleted && t.start).forEach(t => yearsSet.add(+t.start.slice(0, 4)));
+      const years = Array.from(yearsSet).sort((a, b) => b - a);
+      const prevValue = travelStatsYear.value ? +travelStatsYear.value : new Date().getFullYear();
+      travelStatsYear.innerHTML = years.map(y => `<option value="${y}" ${y === prevValue ? 'selected' : ''}>${y}</option>`).join('');
+      const year = +travelStatsYear.value;
+
       const counts = Array(12).fill(0);
       const days = Array(12).fill(0);
-      travels.forEach(t => {
+      travels.filter(t => !t.deleted).forEach(t => {
         if (!t.start) return;
         const d = new Date(t.start + 'T00:00:00');
         if (d.getFullYear() !== year) return;
@@ -1181,7 +1215,7 @@
     }
 
     function openTravelMonth(monthIndex) {
-      const year = new Date().getFullYear();
+      const year = +travelStatsYear.value || new Date().getFullYear();
       travelStatsView.style.display = 'none';
       travelMonthView.style.display = 'block';
       travelMonthTitle.textContent = `${MONTHS_NOM[monthIndex]} ${year}`;
@@ -1189,7 +1223,7 @@
       travelMonthList.innerHTML = '';
 
       const list = travels.filter(t => {
-        if (!t.start) return false;
+        if (t.deleted || !t.start) return false;
         const d = new Date(t.start + 'T00:00:00');
         return d.getFullYear() === year && d.getMonth() === monthIndex;
       }).sort((a, b) => b.start.localeCompare(a.start));
@@ -1219,8 +1253,20 @@
       window.scrollTo(0, 0);
     }
 
+    function openTravelEdit(id) {
+      const t = travels.find(x => x.id === id && !x.deleted);
+      if (!t) return;
+      editingTravelId = id;
+      travelModalTitle.textContent = 'Редактировать поездку';
+      travelStart.value = t.start || todayISO();
+      travelEnd.value = t.end || '';
+      travelName.value = t.name || '';
+      travelNote.value = t.note || '';
+      travelModal.classList.add('show');
+    }
+
     function openMeasures() {
-      const goal = goals.find(g => g.id === currentGoalId);
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
       if (!goal) return;
       detailView.style.display = 'none';
       measuresView.style.display = 'block';
@@ -1231,9 +1277,9 @@
       window.scrollTo(0, 0);
     }
     function renderMeasures() {
-      const goal = goals.find(g => g.id === currentGoalId);
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
       if (!goal) return;
-      const list = (goal.measures || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+      const list = (goal.measures || []).filter(m => !m.deleted).slice().sort((a, b) => b.date.localeCompare(a.date));
       measuresList.innerHTML = '';
       if (list.length === 0) {
         const empty = document.createElement('li');
@@ -1260,7 +1306,8 @@
         `;
         li.querySelector('.entry-delete').addEventListener('click', () => {
           if (confirm('Удалить этот замер?')) {
-            goal.measures = goal.measures.filter(x => x.id !== m.id);
+            const m2 = goal.measures.find(x => x.id === m.id);
+            if (m2) { m2.deleted = true; m2.updatedAt = Date.now(); }
             goal.updatedAt = Date.now();
             saveGoals();
             renderMeasures();
@@ -1344,7 +1391,7 @@
       if (!title) { goalInput.focus(); return; }
       if (!target || target < 1) { targetInput.focus(); return; }
       if (!year || year < 2020) { yearInput.focus(); return; }
-      goals.push({ id: uid(), title, target, year, updatedAt: Date.now(), entries: [], measures: [] });
+      goals.push({ id: uid(), title, target, year, updatedAt: Date.now(), deleted: false, entries: [], measures: [] });
       saveGoals();
       goalInput.value = ''; targetInput.value = ''; yearInput.value = '';
       renderMain();
@@ -1371,14 +1418,14 @@
 
     entryForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const goal = goals.find(g => g.id === currentGoalId);
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
       if (!goal) return;
       const date = entryDate.value;
       if (!date) { entryDate.focus(); return; }
       if (!date.startsWith(String(goal.year) + '-')) {
         if (!confirm(`Дата не в ${goal.year} году. Всё равно добавить? Отметка не войдёт в прогресс этой цели.`)) return;
       }
-      goal.entries.push({ id: uid(), date, note: entryNote.value.trim(), photo: pendingPhoto, updatedAt: Date.now() });
+      goal.entries.push({ id: uid(), date, note: entryNote.value.trim(), photo: pendingPhoto, updatedAt: Date.now(), deleted: false });
       goal.updatedAt = Date.now();
       if (!saveGoals()) { goal.entries.pop(); return; }
       entryNote.value = '';
@@ -1396,11 +1443,11 @@
 
     tabMonth.addEventListener('click', () => {
       chartMode = 'month'; tabMonth.classList.add('active'); tabWeek.classList.remove('active');
-      const goal = goals.find(g => g.id === currentGoalId); if (goal) renderDetail();
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted); if (goal) renderDetail();
     });
     tabWeek.addEventListener('click', () => {
       chartMode = 'week'; tabWeek.classList.add('active'); tabMonth.classList.remove('active');
-      const goal = goals.find(g => g.id === currentGoalId); if (goal) renderDetail();
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted); if (goal) renderDetail();
     });
 
     openMeasuresBtn.addEventListener('click', openMeasures);
@@ -1413,7 +1460,7 @@
 
     measureForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const goal = goals.find(g => g.id === currentGoalId);
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
       if (!goal) return;
       const date = measureDate.value;
       if (!date) { measureDate.focus(); return; }
@@ -1429,7 +1476,8 @@
         chest: num(measureChest.value),
         waist: num(measureWaist.value),
         legs: num(measureLegs.value),
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
+        deleted: false
       };
       if (m.weight == null && m.chest == null && m.waist == null && m.legs == null) {
         alert('Введи хотя бы один параметр');
@@ -1446,7 +1494,7 @@
     });
 
     editGoalBtn.addEventListener('click', () => {
-      const goal = goals.find(g => g.id === currentGoalId);
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
       if (!goal) return;
       editTitle.value = goal.title;
       editTarget.value = goal.target;
@@ -1455,7 +1503,7 @@
     });
     editCancel.addEventListener('click', () => editModal.classList.remove('show'));
     editSave.addEventListener('click', () => {
-      const goal = goals.find(g => g.id === currentGoalId);
+      const goal = goals.find(g => g.id === currentGoalId && !g.deleted);
       if (!goal) return;
       const title = editTitle.value.trim();
       const target = parseInt(editTarget.value, 10);
@@ -1476,7 +1524,8 @@
 
     deleteGoalBtn.addEventListener('click', () => {
       if (!confirm('Удалить цель и все её отметки и замеры?')) return;
-      goals = goals.filter(g => g.id !== currentGoalId);
+      const g = goals.find(x => x.id === currentGoalId && !x.deleted);
+      if (g) { g.deleted = true; g.updatedAt = Date.now(); }
       saveGoals();
       closeGoal();
       scheduleAutoSync();
@@ -1484,14 +1533,16 @@
 
     // Путешествия — обработчики
     addTravelBtn.addEventListener('click', () => {
+      editingTravelId = null;
+      travelModalTitle.textContent = 'Добавить поездку';
       travelStart.value = todayISO();
       travelEnd.value = '';
       travelName.value = '';
       travelNote.value = '';
       travelModal.classList.add('show');
     });
-    travelCancel.addEventListener('click', () => travelModal.classList.remove('show'));
-    travelModal.addEventListener('click', (e) => { if (e.target === travelModal) travelModal.classList.remove('show'); });
+    travelCancel.addEventListener('click', () => { editingTravelId = null; travelModal.classList.remove('show'); });
+    travelModal.addEventListener('click', (e) => { if (e.target === travelModal) { editingTravelId = null; travelModal.classList.remove('show'); } });
     travelSave.addEventListener('click', () => {
       const name = travelName.value.trim();
       const start = travelStart.value;
@@ -1499,9 +1550,19 @@
       const note = travelNote.value.trim();
       if (!name) { alert('Введите название'); return; }
       if (!start) { alert('Введите дату начала'); return; }
-      travels.push({ id: uid(), start, end, name, note, updatedAt: Date.now() });
+      if (editingTravelId) {
+        const t = travels.find(x => x.id === editingTravelId && !x.deleted);
+        if (t) {
+          t.start = start; t.end = end; t.name = name; t.note = note;
+          t.updatedAt = Date.now();
+        }
+        editingTravelId = null;
+      } else {
+        travels.push({ id: uid(), start, end, name, note, updatedAt: Date.now(), deleted: false });
+      }
       saveTravels();
       renderTravels();
+      if (travelStatsView.style.display !== 'none') renderTravelStats();
       travelModal.classList.remove('show');
       scheduleAutoSync();
     });
@@ -1512,6 +1573,7 @@
       renderTravelStats();
       window.scrollTo(0, 0);
     });
+    travelStatsYear.addEventListener('change', renderTravelStats);
     travelStatsBack.addEventListener('click', () => {
       travelStatsView.style.display = 'none';
       travelMonthView.style.display = 'none';
