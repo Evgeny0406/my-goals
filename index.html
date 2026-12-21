@@ -192,7 +192,10 @@
 
     <div class="backup-card">
       <div class="backup-title">☁️ Яндекс Диск</div>
-      <div class="backup-hint">Автосохранение включено. На iPhone данные уходят на Диск, на ПК — подтягиваются при открытии. Для переноса на iPhone используйте экспорт/импорт файла.</div>
+      <div class="backup-hint">Токен хранится только на этом устройстве. На iPhone данные уходят на Диск, на ПК — подтягиваются при открытии. Для переноса на iPhone используйте экспорт/импорт файла.</div>
+      <div class="backup-buttons">
+        <button class="backup-btn import" id="tokenBtn" type="button">🔑 Токен</button>
+      </div>
       <div class="backup-buttons">
         <button class="backup-btn export" id="cloudSaveBtn">☁️ Сохранить</button>
         <button class="backup-btn import" id="cloudLoadBtn">⬇️ Загрузить</button>
@@ -316,6 +319,23 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="tokenModal">
+    <div class="modal">
+      <h2>Токен Яндекс Диска</h2>
+      <div style="font-size:12px;color:#8e8e93;line-height:1.4;text-align:center;">
+        Токен хранится только на этом устройстве и не попадает в код страницы. Получите его на yandex.ru/dev/disk/poligon/
+      </div>
+      <input type="text" id="tokenInput" maxlength="200" placeholder="Вставьте OAuth-токен" autocomplete="off" spellcheck="false">
+      <div class="modal-actions">
+        <button class="modal-cancel" id="tokenCancel">Отмена</button>
+        <button class="modal-save" id="tokenSave">Сохранить</button>
+      </div>
+      <div class="modal-actions" style="margin-top:-4px;">
+        <button class="modal-cancel" id="tokenClear" style="color:#ff3b30;">Очистить токен</button>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox" id="lightbox">
     <img id="lightboxImg" src="" alt="">
   </div>
@@ -324,10 +344,20 @@
 
   <script>
     /* ============================================================
-       ТОКЕН ЯНДЕКС ДИСКА
+       ЯНДЕКС ДИСК — токен хранится в localStorage, не в коде
        ============================================================ */
-    const YANDEX_TOKEN = 'y0__wgBEP3GxeEDGNuWAyD6g-6vGjD8uKjZBzhIIVA92IabSX7QhUaTj4lV9Jju';
     const YANDEX_FILE = '/goals-backup.json';
+    const TOKEN_KEY = 'yandex_token_v1';
+
+    function getToken() {
+      try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+    }
+    function setToken(t) {
+      try {
+        if (t) localStorage.setItem(TOKEN_KEY, t);
+        else localStorage.removeItem(TOKEN_KEY);
+      } catch (e) {}
+    }
     /* ============================================================ */
 
     const STORAGE_KEY = 'year_goals_v4';
@@ -517,7 +547,8 @@
     }
 
     function tokenOk() {
-      return YANDEX_TOKEN && YANDEX_TOKEN !== 'ВСТАВЬ_ТОКЕН_СЮДА';
+      const t = getToken();
+      return !!t && t.length > 20;
     }
 
     async function uploadToYandexDisk() {
@@ -526,7 +557,7 @@
       try {
         const urlRes = await fetch(
           `https://cloud-api.yandex.net/v1/disk/resources/upload?path=${encodeURIComponent(YANDEX_FILE)}&overwrite=true`,
-          { headers: { Authorization: `OAuth ${YANDEX_TOKEN}` } }
+          { headers: { Authorization: `OAuth ${getToken()}` } }
         );
         if (!urlRes.ok) throw new Error('upload-url ' + urlRes.status);
         const urlJson = await urlRes.json();
@@ -552,7 +583,7 @@
     async function fetchRemoteData() {
       const res = await fetch(
         `https://cloud-api.yandex.net/v1/disk/resources/download?path=${encodeURIComponent(YANDEX_FILE)}`,
-        { headers: { Authorization: `OAuth ${YANDEX_TOKEN}` } }
+        { headers: { Authorization: `OAuth ${getToken()}` } }
       );
       if (!res.ok) throw new Error('download-url ' + res.status);
       const json = await res.json();
@@ -641,7 +672,6 @@
         } else retryCount = 0;
       }, 1500);
     }
-
     let goals = loadGoals();
     let travels = loadTravels();
     let currentGoalId = null;
@@ -721,6 +751,13 @@
     const travelMonthTitle = document.getElementById('travelMonthTitle');
     const travelMonthSubtitle = document.getElementById('travelMonthSubtitle');
     const travelMonthList = document.getElementById('travelMonthList');
+
+    const tokenBtn = document.getElementById('tokenBtn');
+    const tokenModal = document.getElementById('tokenModal');
+    const tokenInput = document.getElementById('tokenInput');
+    const tokenCancel = document.getElementById('tokenCancel');
+    const tokenSave = document.getElementById('tokenSave');
+    const tokenClear = document.getElementById('tokenClear');
 
     function compressImage(file, maxSide = 900, quality = 0.75) {
       return new Promise((resolve, reject) => {
@@ -1486,6 +1523,31 @@
       renderTravelStats();
     });
 
+    // Токен
+    tokenBtn.addEventListener('click', () => {
+      tokenInput.value = getToken();
+      tokenModal.classList.add('show');
+    });
+    tokenCancel.addEventListener('click', () => tokenModal.classList.remove('show'));
+    tokenModal.addEventListener('click', (e) => { if (e.target === tokenModal) tokenModal.classList.remove('show'); });
+    tokenSave.addEventListener('click', () => {
+      const t = tokenInput.value.trim();
+      if (!t || t.length < 20) { alert('Токен слишком короткий. Вставьте полный OAuth-токен.'); return; }
+      setToken(t);
+      tokenModal.classList.remove('show');
+      setSyncStatus('idle', 'Токен сохранён');
+      if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        setTimeout(() => smartSyncFromCloud(), 300);
+      }
+    });
+    tokenClear.addEventListener('click', () => {
+      if (!confirm('Очистить токен на этом устройстве? Синхронизация с Диском перестанет работать.')) return;
+      setToken('');
+      tokenInput.value = '';
+      tokenModal.classList.remove('show');
+      setSyncStatus('error', 'Токен не задан');
+    });
+
     cloudSaveBtn.addEventListener('click', () => uploadToYandexDisk());
     cloudLoadBtn.addEventListener('click', () => smartSyncFromCloud());
     localExportBtn.addEventListener('click', exportLocal);
@@ -1499,8 +1561,6 @@
     if (lastSync) updateLastSyncLabel(+lastSync);
 
     if (tokenOk()) {
-      // На iPhone/iPad автоматическое скачивание с Диска отключаем из-за CORS.
-      // Автосохранение на Диск работает. На ПК — полная синхронизация.
       const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (!isIOS) {
         setTimeout(() => smartSyncFromCloud(), 500);
@@ -1508,7 +1568,11 @@
         setSyncStatus('idle', 'Готово (только автосохранение)');
       }
     } else {
-      setSyncStatus('error', 'Вставь токен Яндекс Диска');
+      setSyncStatus('error', 'Введите токен Яндекс Диска');
+      setTimeout(() => {
+        tokenInput.value = '';
+        tokenModal.classList.add('show');
+      }, 400);
     }
   </script>
 </body>
