@@ -42,20 +42,20 @@
     .travel-header { display: flex; justify-content: space-between; align-items: center; }
     .travel-title { font-size: 14px; font-weight: 600; }
     .travel-count { font-size: 12px; color: #8e8e93; }
-    /* FIX: жёстко ограничиваем высоту списка поездок */
     #travelList { max-height: 300px !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch; padding-right: 2px; }
     .travel-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
     .travel-item { background: #f9f9fb; border-radius: 12px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; }
     .travel-content { flex: 1; min-width: 0; }
-    .travel-date { font-size: 12px; color: #8e8e93; font-weight: 600; }
+    .travel-date { font-size: 12px; color: #8e8e93; font-weight: 600; display: flex; align-items: center; gap: 4px; }
     .travel-name { font-size: 15px; font-weight: 600; margin-top: 2px; }
     .travel-note { font-size: 14px; color: #3a3a3c; margin-top: 2px; }
     .travel-delete { background: none; border: none; color: #ff3b30; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
     .travel-edit { background: none; border: none; color: #007aff; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
     .travel-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
-    .travel-filter { display: flex; gap: 8px; }
-    .travel-filter select { flex: 1; padding: 8px 10px; border: 1px solid #e5e5ea; border-radius: 8px; font-size: 14px; font-weight: 600; background: #f9f9fb; color: #1c1c1e; -webkit-appearance: none; appearance: none; }
+    .travel-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+    .travel-filter select { flex: 1; min-width: 90px; padding: 8px 10px; border: 1px solid #e5e5ea; border-radius: 8px; font-size: 14px; font-weight: 600; background: #f9f9fb; color: #1c1c1e; -webkit-appearance: none; appearance: none; }
     .travel-filter select:focus { border-color: #007aff; background: #fff; outline: none; }
+    .travel-cat-badge { display: inline-block; padding: 1px 5px; border-radius: 6px; font-size: 12px; font-weight: 600; flex-shrink: 0; }
 
     .month-stats-table { width: 100%; border-collapse: collapse; font-size: 14px; }
     .month-stats-table th, .month-stats-table td { padding: 8px 6px; border-bottom: 1px solid #e5e5ea; text-align: left; }
@@ -207,6 +207,7 @@
       <div class="travel-filter">
         <select id="travelFilterYear"></select>
         <select id="travelFilterMonth"></select>
+        <select id="travelFilterCat"></select>
       </div>
       <ul class="travel-list" id="travelList"></ul>
     </div>
@@ -311,6 +312,10 @@
         <select id="travelStatsYear" style="flex:1;padding:10px 12px;border:1px solid #e5e5ea;border-radius:10px;font-size:15px;background:#f9f9fb;"></select>
       </div>
     </div>
+    <div class="backup-card" style="margin-top:0; margin-bottom:12px;">
+      <div class="backup-title" style="margin-bottom:10px;">По категориям за год</div>
+      <div id="travelCatStatsYear"></div>
+    </div>
     <div class="backup-card" style="margin-top:0;">
       <table class="month-stats-table" id="monthStatsTable"></table>
     </div>
@@ -320,6 +325,10 @@
     <button class="back-btn" id="travelMonthBack">‹ Назад к статистике</button>
     <h1 id="travelMonthTitle"></h1>
     <p class="subtitle" id="travelMonthSubtitle"></p>
+    <div class="backup-card" style="margin-top:0; margin-bottom:12px;">
+      <div class="backup-title" style="margin-bottom:10px;">По категориям за месяц</div>
+      <div id="travelCatStatsMonth"></div>
+    </div>
     <ul class="travel-list" id="travelMonthList"></ul>
   </div>
 
@@ -343,6 +352,12 @@
       <input type="date" id="travelEnd">
       <input type="text" id="travelName" maxlength="120" placeholder="Куда / чем занимался">
       <input type="text" id="travelNote" maxlength="300" placeholder="Заметка (необязательно)">
+      <select id="travelCategory">
+        <option value="home">🏠 Домой к родным</option>
+        <option value="fun">🎉 Развлечения</option>
+        <option value="vacation">🏖️ Отпуск / море</option>
+        <option value="other">📌 Другое</option>
+      </select>
       <div class="modal-actions">
         <button class="modal-cancel" id="travelCancel">Отмена</button>
         <button class="modal-save" id="travelSave">Сохранить</button>
@@ -436,6 +451,15 @@
     const MONTHS_PREP = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
     const WEEKDAYS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 
+    const TRAVEL_CATEGORIES = [
+      { id: 'home',     label: '🏠 Домой к родным', short: '🏠', color: '#007aff' },
+      { id: 'fun',      label: '🎉 Развлечения',    short: '🎉', color: '#ff9500' },
+      { id: 'vacation', label: '🏖️ Отпуск / море',  short: '🏖️', color: '#34c759' },
+      { id: 'other',    label: '📌 Другое',         short: '📌', color: '#8e8e93' }
+    ];
+    const TRAVEL_CAT_MAP = Object.fromEntries(TRAVEL_CATEGORIES.map(c => [c.id, c]));
+    function travelCat(id) { return TRAVEL_CAT_MAP[id] || TRAVEL_CAT_MAP.other; }
+
     function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
     function todayISO() {
       const d = new Date();
@@ -493,6 +517,7 @@
         end: t.end || null,
         name: t.name || '',
         note: t.note || '',
+        category: TRAVEL_CAT_MAP[t.category] ? t.category : 'other',
         updatedAt: t.updatedAt || Date.now(),
         deleted: !!t.deleted
       };
@@ -760,9 +785,9 @@
     let entryEditPhotoRemoved = false;
     let editingMeasureId = null;
 
-    /* FIX: отдельные переменные состояния, чтобы не конфликтовать с DOM-элементами */
     let travelFilterYearValue = 'all';
     let travelFilterMonthValue = 'all';
+    let travelFilterCatValue = 'all';
 
     const mainView = document.getElementById('mainView');
     const detailView = document.getElementById('detailView');
@@ -829,12 +854,15 @@
     const travelStatsSubtitle = document.getElementById('travelStatsSubtitle');
     const travelStatsYear = document.getElementById('travelStatsYear');
     const monthStatsTable = document.getElementById('monthStatsTable');
+    const travelCatStatsYear = document.getElementById('travelCatStatsYear');
+    const travelCatStatsMonth = document.getElementById('travelCatStatsMonth');
     const travelModal = document.getElementById('travelModal');
     const travelModalTitle = document.getElementById('travelModalTitle');
     const travelStart = document.getElementById('travelStart');
     const travelEnd = document.getElementById('travelEnd');
     const travelName = document.getElementById('travelName');
     const travelNote = document.getElementById('travelNote');
+    const travelCategory = document.getElementById('travelCategory');
     const travelCancel = document.getElementById('travelCancel');
     const travelSave = document.getElementById('travelSave');
 
@@ -845,6 +873,7 @@
 
     const travelFilterYearEl = document.getElementById('travelFilterYear');
     const travelFilterMonthEl = document.getElementById('travelFilterMonth');
+    const travelFilterCatEl = document.getElementById('travelFilterCat');
 
     const tokenBtn = document.getElementById('tokenBtn');
     const tokenModal = document.getElementById('tokenModal');
@@ -1363,7 +1392,6 @@
       }
     });
 
-    /* FIX: годы берём из start, end, годов целей и текущего года */
     function availableTravelYears() {
       const set = new Set([new Date().getFullYear()]);
       goals.filter(g => !g.deleted).forEach(g => { if (g.year) set.add(+g.year); });
@@ -1381,6 +1409,7 @@
         const m = +t.start.slice(5, 7) - 1;
         if (travelFilterYearValue !== 'all' && y !== +travelFilterYearValue) return false;
         if (travelFilterMonthValue !== 'all' && m !== +travelFilterMonthValue) return false;
+        if (travelFilterCatValue !== 'all' && t.category !== travelFilterCatValue) return false;
         return true;
       });
     }
@@ -1395,6 +1424,15 @@
       travelFilterMonthEl.innerHTML =
         `<option value="all" ${travelFilterMonthValue === 'all' ? 'selected' : ''}>Все месяцы</option>` +
         MONTHS_NOM.map((m, i) => `<option value="${i}" ${String(i) === String(travelFilterMonthValue) ? 'selected' : ''}>${m}</option>`).join('');
+
+      travelFilterCatEl.innerHTML =
+        `<option value="all" ${travelFilterCatValue === 'all' ? 'selected' : ''}>Все категории</option>` +
+        TRAVEL_CATEGORIES.map(c => `<option value="${c.id}" ${c.id === travelFilterCatValue ? 'selected' : ''}>${c.short} ${c.label.replace(/^[^\s]+\s/, '')}</option>`).join('');
+    }
+
+    function travelBadgeHtml(categoryId) {
+      const c = travelCat(categoryId);
+      return `<span class="travel-cat-badge" style="background:${c.color}20; color:${c.color};">${c.short}</span>`;
     }
 
     function renderTravels() {
@@ -1422,7 +1460,7 @@
           : formatDate(t.start);
         li.innerHTML = `
           <div class="travel-content">
-            <div class="travel-date">${dateStr}</div>
+            <div class="travel-date">${travelBadgeHtml(t.category)}${dateStr}</div>
             <div class="travel-name">${escapeHtml(t.name)}</div>
             ${t.note ? `<div class="travel-note">${escapeHtml(t.note)}</div>` : ''}
           </div>
@@ -1446,6 +1484,53 @@
         });
         travelList.appendChild(li);
       });
+    }
+
+    function travelCatStatsHtml(year, monthIndex) {
+      const isYear = monthIndex == null;
+      const stats = {};
+      TRAVEL_CATEGORIES.forEach(c => stats[c.id] = { count: 0, days: 0 });
+
+      travels.filter(t => !t.deleted && t.start).forEach(t => {
+        const d = new Date(t.start + 'T00:00:00');
+        if (d.getFullYear() !== year) return;
+        if (!isYear && d.getMonth() !== monthIndex) return;
+        const cat = travelCat(t.category).id;
+        stats[cat].count++;
+        if (t.end) {
+          const e = new Date(t.end + 'T00:00:00');
+          stats[cat].days += Math.max(1, Math.round((e - d) / 86400000) + 1);
+        } else {
+          stats[cat].days += 1;
+        }
+      });
+
+      const total = Object.values(stats).reduce((s, x) => s + x.count, 0);
+      if (total === 0) {
+        return '<div class="empty-state" style="padding:12px 0; font-size:14px;">Поездок нет</div>';
+      }
+      return TRAVEL_CATEGORIES.map(c => {
+        const s = stats[c.id];
+        const pct = total ? Math.round(s.count / total * 100) : 0;
+        return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; gap:8px;">
+              <span style="font-weight:600;">${c.short} ${c.label.replace(/^[^\s]+\s/, '')}</span>
+              <span style="color:#8e8e93; white-space:nowrap;">${s.count} ${plural(s.count, 'поездка', 'поездки', 'поездок')} · ${s.days} ${plural(s.days, 'день', 'дня', 'дней')}</span>
+            </div>
+            <div style="height:6px; background:#e5e5ea; border-radius:6px; overflow:hidden;">
+              <div style="height:100%; width:${pct}%; background:${c.color}; border-radius:6px;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTravelCatStats(year, monthIndex) {
+      const isYear = monthIndex == null;
+      const html = travelCatStatsHtml(year, monthIndex);
+      if (isYear) travelCatStatsYear.innerHTML = html;
+      else travelCatStatsMonth.innerHTML = html;
     }
 
     function renderTravelStats() {
@@ -1487,6 +1572,7 @@
         tr.addEventListener('click', () => openTravelMonth(+tr.dataset.month));
       });
       travelStatsSubtitle.textContent = `За ${year} год`;
+      renderTravelCatStats(year, null);
     }
 
     function openTravelMonth(monthIndex) {
@@ -1496,6 +1582,8 @@
       travelMonthTitle.textContent = `${MONTHS_NOM[monthIndex]} ${year}`;
       travelMonthSubtitle.textContent = 'Поездки за этот месяц';
       travelMonthList.innerHTML = '';
+
+      renderTravelCatStats(year, monthIndex);
 
       const list = travels.filter(t => {
         if (t.deleted || !t.start) return false;
@@ -1517,7 +1605,7 @@
             : formatDate(t.start);
           li.innerHTML = `
             <div class="travel-content">
-              <div class="travel-date">${dateStr}</div>
+              <div class="travel-date">${travelBadgeHtml(t.category)}${dateStr}</div>
               <div class="travel-name">${escapeHtml(t.name)}</div>
               ${t.note ? `<div class="travel-note">${escapeHtml(t.note)}</div>` : ''}
             </div>
@@ -1537,6 +1625,7 @@
       travelEnd.value = t.end || '';
       travelName.value = t.name || '';
       travelNote.value = t.note || '';
+      travelCategory.value = t.category || 'other';
       travelModal.classList.add('show');
     }
 
@@ -1881,7 +1970,6 @@
       scheduleAutoSync();
     });
 
-    // Путешествия — обработчики
     addTravelBtn.addEventListener('click', () => {
       editingTravelId = null;
       travelModalTitle.textContent = 'Добавить поездку';
@@ -1889,6 +1977,7 @@
       travelEnd.value = '';
       travelName.value = '';
       travelNote.value = '';
+      travelCategory.value = 'home';
       travelModal.classList.add('show');
     });
     travelCancel.addEventListener('click', () => { editingTravelId = null; travelModal.classList.remove('show'); });
@@ -1898,17 +1987,19 @@
       const start = travelStart.value;
       const end = travelEnd.value || null;
       const note = travelNote.value.trim();
+      const category = travelCategory.value || 'other';
       if (!name) { alert('Введите название'); return; }
       if (!start) { alert('Введите дату начала'); return; }
       if (editingTravelId) {
         const t = travels.find(x => x.id === editingTravelId && !x.deleted);
         if (t) {
           t.start = start; t.end = end; t.name = name; t.note = note;
+          t.category = category;
           t.updatedAt = Date.now();
         }
         editingTravelId = null;
       } else {
-        travels.push({ id: uid(), start, end, name, note, updatedAt: Date.now(), deleted: false });
+        travels.push({ id: uid(), start, end, name, note, category, updatedAt: Date.now(), deleted: false });
       }
       saveTravels();
       renderTravels();
@@ -1943,8 +2034,11 @@
       travelFilterMonthValue = travelFilterMonthEl.value;
       renderTravels();
     });
+    travelFilterCatEl.addEventListener('change', () => {
+      travelFilterCatValue = travelFilterCatEl.value;
+      renderTravels();
+    });
 
-    // Токен
     tokenBtn.addEventListener('click', () => {
       tokenInput.value = getToken();
       tokenModal.classList.add('show');
